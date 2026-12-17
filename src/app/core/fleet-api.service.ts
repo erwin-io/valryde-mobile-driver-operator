@@ -27,6 +27,13 @@ export class FleetApiService {
   private readonly http = inject(HttpClient);
   private readonly api = environment.apiBaseUrl;
 
+  /** G3 self context; broader list visibility must never imply assignment. */
+  currentAssignment(): Observable<DriverAssignment | null> {
+    return this.http.get<{ assignment: DriverAssignment | null }>(
+      `${this.api}/me/assignment`,
+    ).pipe(map((response) => response.assignment));
+  }
+
   listJeepneys(): Observable<Jeepney[]> {
     return this.http.get<{ jeepneys: Jeepney[] }>(`${this.api}/jeepneys`).pipe(map((r) => r.jeepneys));
   }
