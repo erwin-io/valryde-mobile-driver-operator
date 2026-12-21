@@ -170,7 +170,10 @@ export class GroupDetailPage {
       this.tracking.set(null);
       if (!http || !tokens?.accessToken() || !this.trackingVisible() || !group || group.status !== 'ACTIVE') return;
       const path = `${environment.apiBaseUrl}/tracking/groups/${encodeURIComponent(this.groupId)}/vehicles`;
-      const subscription = scopedTracking(() => http.get<unknown>(path), 'fleet-group', this.groupId)
+      const subscription = scopedTracking(() => http.get<unknown>(path), 'fleet-group', this.groupId, environment.trackingPreviewWsEndpoint ? {
+        endpoint: environment.trackingPreviewWsEndpoint, trustedPreviewOrigin: environment.trackingPreviewWsTrustedOrigin, apiBase: environment.apiBaseUrl,
+        pageUrl: window.location.href, token: () => tokens.accessToken(),
+      } : undefined)
         .subscribe(result => this.tracking.set(result));
       onCleanup(() => subscription.unsubscribe());
     });
