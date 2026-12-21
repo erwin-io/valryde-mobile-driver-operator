@@ -1,4 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { TokenStoreService } from '../core/token-store.service';
+import { environment } from '../../environments/environment';
+import { scopedTracking, type TrackingView } from '../core/scoped-mobile-tracking';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   IonBackButton,
@@ -72,6 +76,7 @@ import { StatusPillComponent } from '../shared/status-pill.component';
               <ion-item><ion-label class="ion-text-wrap"><p>Description</p><h2>{{ g.description }}</h2></ion-label></ion-item>
             }
           </ion-list>
+          @if (tracking(); as live) { <p role="status">{{ live.status === 'available' ? live.vehicles.length + ' current group jeepneys' : 'Live tracking unavailable' }}</p> }
           <section aria-labelledby="members-heading">
             <h2 id="members-heading" class="section-heading">Members</h2>
             <p class="supporting-text">G1 reports Driver group IDs, so known Driver memberships can be shown and added. G2 is still required for a complete member list and all removals.</p>
@@ -154,11 +159,28 @@ export class GroupDetailPage {
     ),
   );
 
+  protected readonly tracking = signal<TrackingView | null>(null);
+  private readonly trackingVisible = signal(true);
+
   constructor() {
+    const http = inject(HttpClient, { optional: true });
+    const tokens = inject(TokenStoreService, { optional: true });
+    effect(onCleanup => {
+      const group = this.group();
+      this.tracking.set(null);
+      if (!http || !tokens?.accessToken() || !this.trackingVisible() || !group || group.status !== 'ACTIVE') return;
+      const path = `${environment.apiBaseUrl}/tracking/groups/${encodeURIComponent(this.groupId)}/vehicles`;
+      const subscription = scopedTracking(() => http.get<unknown>(path), 'fleet-group', this.groupId)
+        .subscribe(result => this.tracking.set(result));
+      onCleanup(() => subscription.unsubscribe());
+    });
     void this.load();
   }
 
+  ionViewWillLeave(): void { this.trackingVisible.set(false); }
+
   ionViewWillEnter(): void {
+    this.trackingVisible.set(true);
     if (this.entered) void this.load();
     this.entered = true;
   }
