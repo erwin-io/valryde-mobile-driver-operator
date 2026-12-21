@@ -39,7 +39,7 @@ Versions are pinned exactly in `package.json` and locked by `package-lock.json`.
 - One application, with strict role-adaptive navigation and backend-authoritative RBAC.
 - Installed GPS hardware, not phone GPS, is the authoritative vehicle-location source.
 - Traccar remains private behind backend/Tracking Bridge contracts.
-- Realtime requires an approved scoped Pusher contract and REST reconciliation.
+- Realtime requires an approved scoped Vercel-hosted native WebSocket contract and authorized REST reconciliation.
 - Admin owns canonical route geometry; Operator workflows may assign approved directions or request changes.
 - No booking, dispatch, fare, revenue, or driver-scoring features are approved for MVP.
 
