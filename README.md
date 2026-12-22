@@ -96,3 +96,13 @@ The app calls the API at `/api` (`src/environments`). `npm start` proxies `/api`
 Sessions: access tokens stay in memory. On native builds only the refresh token is persisted, in OS-backed secure storage (iOS Keychain `whenUnlockedThisDeviceOnly`, never iCloud-synced; Android KeyStore AES-GCM) via `@aparajita/capacitor-secure-storage`. Browsers persist nothing, so a reload signs out. Native builds additionally need a device-reachable API base URL; see `docs/testing/ACCOUNT_SESSION_INTEGRATION.md`. Before future work, read `AGENTS.md`, the handoff, reporting policy, status file and applicable documentation.
 
 For an Android debug build, use JDK 21 and the installed Android SDK, run `npm run build`, `npm run cap:sync`, then `android\gradlew.bat assembleDebug`. The repository does not commit machine-local SDK paths. A successful APK build is not device/API integration evidence.
+
+### Native production connectivity
+
+Optimized Capacitor builds use the hosted VALRYDE API and the separate trusted
+WebSocket gateway. Browser builds and local development keep the existing
+relative /api configuration. The API CORS and gateway WebSocket Origin
+allowlists must include the actual native WebView origins: https://localhost
+(Android with the HTTPS scheme) and capacitor://localhost (default iOS).
+The only trusted cross-origin socket is the configured Vercel gateway; scoped
+REST remains authoritative and polling remains available if the socket fails.

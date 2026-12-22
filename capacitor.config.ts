@@ -5,7 +5,9 @@ const config: CapacitorConfig = {
   appName: 'Valryde Operator',
   webDir: 'dist/valryde-operator/browser',
   server: {
+    hostname: 'localhost',
     androidScheme: 'https',
+    iosScheme: 'capacitor',
   },
 };
 
