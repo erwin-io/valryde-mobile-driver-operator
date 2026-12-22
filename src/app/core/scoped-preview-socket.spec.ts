@@ -41,7 +41,7 @@ describe('scoped preview socket', () => {
     sub.unsubscribe();
   });
   it('never opens an old scope after token acquisition completes late', async () => {
-    let release: (value: string) => void = () => {};
+    let release: (value: string) => void = () => undefined;
     const token = () => new Promise<string>(resolve => { release = resolve; });
     const connect = vi.fn(() => new Socket() as unknown as WebSocket);
     const sub = previewSocket({ ...cfg, token, connect }, 'fleet-group', id).subscribe();

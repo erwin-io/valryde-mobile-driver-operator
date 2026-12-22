@@ -1,6 +1,7 @@
 import { previewSocket, type ScopedPreviewSocket } from './scoped-preview-socket';
 import { HttpErrorResponse } from '@angular/common/http';
-import { catchError, combineLatest, map, merge, Observable, of, switchMap, takeWhile, timeout, timer } from 'rxjs';
+import type { Observable} from 'rxjs';
+import { catchError, combineLatest, map, merge, of, switchMap, takeWhile, timeout, timer } from 'rxjs';
 
 export type TrackingScope = 'route-direction' | 'fleet-group';
 export interface Vehicle {
@@ -15,7 +16,7 @@ export interface Snapshot {
   snapshotAt: string;
   vehicles: Vehicle[];
 }
-export type TrackingView = { status: 'available' | 'unavailable' | 'scope-lost'; vehicles: Vehicle[] };
+export interface TrackingView { status: 'available' | 'unavailable' | 'scope-lost'; vehicles: Vehicle[] }
 
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 function record(value: unknown): Record<string, unknown> {
