@@ -65,13 +65,13 @@ const noticeFrom = (state: unknown) => {
           <ion-list lines="none">
             <ion-item>
               <ion-input
-                label="Email address"
+                label="Email address or username"
                 labelPlacement="stacked"
-                type="email"
-                autocomplete="email"
+                type="text"
+                autocomplete="username"
                 inputmode="email"
                 formControlName="email"
-                errorText="Enter a valid email address."
+                errorText="Email address or username is required."
               />
             </ion-item>
             <ion-item>
@@ -81,7 +81,7 @@ const noticeFrom = (state: unknown) => {
                 type="password"
                 autocomplete="current-password"
                 formControlName="password"
-                errorText="Password must contain 12–128 characters."
+                errorText="Password is required."
               />
             </ion-item>
           </ion-list>
@@ -163,10 +163,10 @@ export class SignInPage {
   protected readonly notice = noticeFrom(globalThis.history?.state);
   protected readonly previewEnabled = environment.enableFoundationPreview;
   protected readonly form = new FormGroup({
-    email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email] }),
+    email: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     password: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.minLength(12), Validators.maxLength(128)],
+      validators: [Validators.required],
     }),
   });
 

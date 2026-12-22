@@ -91,6 +91,20 @@ describe('Authentication entry pages', () => {
       expect((await submit()).text()).toContain('does not have Driver or Operator access');
     });
 
+    it.each([
+      { email: 'driver', password: 'x' },
+      { email: 'not-an-email', password: 'p'.repeat(129) },
+    ])('forward nonempty sign-in values to the API without format or length checks', async (credentials) => {
+      const { fixture } = render(SignInPage, [{ provide: SessionService, useValue: session }]);
+      const page = fixture.componentInstance as unknown as {
+        form: { setValue(value: { email: string; password: string }): void };
+        submit(): Promise<void>;
+      };
+      page.form.setValue(credentials);
+      await page.submit();
+      expect(session.login).toHaveBeenCalledWith(credentials);
+    });
+
     it('blocks an invalid form and serializes a valid sign-in', async () => {
       let complete!: () => void;
       session.login.mockReturnValue(new Promise<void>((resolve) => (complete = resolve)));
@@ -99,7 +113,10 @@ describe('Authentication entry pages', () => {
         form: { setValue(value: { email: string; password: string }): void };
         submit(): Promise<void>;
       };
-      page.form.setValue({ email: 'invalid', password: 'short' });
+      page.form.setValue({ email: '', password: 'short' });
+      await page.submit();
+      expect(session.login).not.toHaveBeenCalled();
+      page.form.setValue({ email: 'driver', password: '' });
       await page.submit();
       expect(session.login).not.toHaveBeenCalled();
       page.form.setValue({ email: 'driver@example.test', password: 'valid-password-123' });
