@@ -116,7 +116,7 @@ npx cap sync android
 npx cap open android
 ```
 
-Production is the default Angular build configuration; development is the default serve configuration. Use the development server for a local browser. The production artifact is for native mobile distribution, not public web hosting; existing API/gateway origin restrictions are unchanged.
+The Angular workspace project is named `app` so bare `ionic serve` and `ionic build` resolve the standard Ionic CLI targets without a project flag. The build output is explicitly preserved at `dist/valryde-operator/browser` for Capacitor. Production is the default Angular build configuration; development is the default serve configuration. Use the development server for a local browser. The production artifact is for native mobile distribution, not public web hosting; existing API/gateway origin restrictions are unchanged.
 
 Sessions: access tokens stay in memory. On native builds only the refresh token is persisted, in OS-backed secure storage (iOS Keychain `whenUnlockedThisDeviceOnly`, never iCloud-synced; Android KeyStore AES-GCM) via `@aparajita/capacitor-secure-storage`. Browsers persist nothing, so a reload signs out. The production build already selects the device-reachable hosted API; see `docs/testing/ACCOUNT_SESSION_INTEGRATION.md`. Before future work, read `AGENTS.md`, the handoff, reporting policy, status file and applicable documentation.
 

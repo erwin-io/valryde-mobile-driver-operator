@@ -3,7 +3,7 @@
   "version": 1,
   "newProjectRoot": "projects",
   "projects": {
-    "valryde-operator": {
+    "app": {
       "projectType": "application",
       "schematics": {},
       "root": "",
@@ -14,6 +14,7 @@
           "builder": "@angular/build:application",
           "options": {
             "browser": "src/main.ts",
+            "outputPath": "dist/valryde-operator",
             "tsConfig": "tsconfig.app.json",
             "inlineStyleLanguage": "scss",
             "assets": [
@@ -65,10 +66,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "valryde-operator:build:production"
+              "buildTarget": "app:build:production"
             },
             "development": {
-              "buildTarget": "valryde-operator:build:development",
+              "buildTarget": "app:build:development",
               "proxyConfig": "proxy.conf.mjs"
             }
           },
