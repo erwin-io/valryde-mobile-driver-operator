@@ -74,6 +74,8 @@ export const STATIC_ROUTE_MAP_FACTORY = new InjectionToken<StaticRouteMapFactory
     .recenter { position: absolute; right: var(--vr-space-2); top: var(--vr-space-2); z-index: 2; }
     .follow { position: absolute; left: 0.5rem; top: 0.5rem; z-index: 2; }
     .retry { position: absolute; left: 0.5rem; bottom: 0.5rem; z-index: 2; }
+    .recenter, .follow, .retry { min-height: 44px; }
+    @media (max-width: 360px) { .follow { left: auto; right: var(--vr-space-2); top: calc(var(--vr-space-2) + 48px); } }
     .map-error { color: var(--vr-color-danger-text); font-size: 0.875rem; margin: var(--vr-space-2) 0 0; }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -259,6 +261,11 @@ export class StaticRouteMapComponent implements AfterViewInit, OnChanges, OnDest
 
   private fitRoute(): void {
     if (this.coordinates().length >= 2) this.map?.fitBounds(routeBounds(this.coordinates()), { animate: false, maxZoom: 16, padding: 40 });
-    else if (this.vehicles().length) this.map?.easeTo({ center: [this.vehicles()[0].longitude, this.vehicles()[0].latitude], zoom: 13, duration: 0 });
+    else if (this.vehicles().length > 1) {
+      const points = this.vehicles().map(v => [v.longitude, v.latitude] as const);
+      this.map?.fitBounds(routeBounds(points), { animate: false, maxZoom: 15, padding: 40 });
+    } else if (this.vehicles().length === 1) {
+      this.map?.easeTo({ center: [this.vehicles()[0].longitude, this.vehicles()[0].latitude], zoom: 13, duration: 0 });
+    }
   }
 }

@@ -39,6 +39,7 @@ describe('StaticRouteMapComponent', () => {
       setPaintProperty: vi.fn(),
       fitBounds: vi.fn(),
       resize: vi.fn(),
+      easeTo: vi.fn(),
       remove: vi.fn(),
     };
     disconnect = vi.fn();
@@ -118,6 +119,26 @@ describe('StaticRouteMapComponent', () => {
     fixture.componentRef.setInput('vehicles', []);
     fixture.detectChanges();
     expect(source.setData).toHaveBeenCalledWith({type:'FeatureCollection',features:[]});
+  });
+
+  it('fits all fresh group vehicles when there is no official route; recenter uses only current points', async () => {
+    const fixture = await render();
+    fixture.componentRef.setInput('coordinates', []);
+    const first = {id:'v1',plate:'TEST 123',color:'#D97706',own:true,longitude:123.9025,latitude:10.306,heading:32,fixTime:'2026-12-23T08:00:00Z'};
+    const second = {...first,id:'v2',plate:'OTHER 222',own:false,longitude:123.909,latitude:10.319};
+    fixture.componentRef.setInput('vehicles', [first, second]);
+    fixture.detectChanges();
+    expect(map['fitBounds']).toHaveBeenLastCalledWith([[123.9025,10.306],[123.909,10.319]], {animate:false,maxZoom:15,padding:40});
+    // The second vehicle expires; no stale bounds should be retained.
+    fixture.componentRef.setInput('vehicles', [first]);
+    fixture.detectChanges();
+    (fixture.componentInstance as unknown as { recenter(): void }).recenter();
+    expect(map['easeTo']).toHaveBeenLastCalledWith({center:[123.9025,10.306],zoom:13,duration:0});
+    fixture.componentRef.setInput('vehicles', []);
+    fixture.detectChanges();
+    const previous = map['fitBounds'].mock.calls.length;
+    (fixture.componentInstance as unknown as { recenter(): void }).recenter();
+    expect(map['fitBounds']).toHaveBeenCalledTimes(previous);
   });
 
   it('keeps route details usable when MapLibre initialization fails', async () => {
