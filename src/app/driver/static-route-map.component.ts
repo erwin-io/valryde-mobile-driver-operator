@@ -263,7 +263,10 @@ export class StaticRouteMapComponent implements AfterViewInit, OnChanges, OnDest
     if (this.coordinates().length >= 2) this.map?.fitBounds(routeBounds(this.coordinates()), { animate: false, maxZoom: 16, padding: 40 });
     else if (this.vehicles().length > 1) {
       const points = this.vehicles().map(v => [v.longitude, v.latitude] as const);
-      this.map?.fitBounds(routeBounds(points), { animate: false, maxZoom: 15, padding: 40 });
+      // Reserve overlay space so the nearest/farthest marker is not hidden under a control.
+      const narrow = typeof window !== 'undefined' && window.innerWidth <= 360;
+      this.map?.fitBounds(routeBounds(points), { animate: false, maxZoom: 15,
+        padding: { top: narrow ? 120 : 64, bottom: 64, left: 40, right: 40 } });
     } else if (this.vehicles().length === 1) {
       this.map?.easeTo({ center: [this.vehicles()[0].longitude, this.vehicles()[0].latitude], zoom: 13, duration: 0 });
     }

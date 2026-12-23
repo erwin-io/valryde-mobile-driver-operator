@@ -128,7 +128,7 @@ describe('StaticRouteMapComponent', () => {
     const second = {...first,id:'v2',plate:'OTHER 222',own:false,longitude:123.909,latitude:10.319};
     fixture.componentRef.setInput('vehicles', [first, second]);
     fixture.detectChanges();
-    expect(map['fitBounds']).toHaveBeenLastCalledWith([[123.9025,10.306],[123.909,10.319]], {animate:false,maxZoom:15,padding:40});
+    expect(map['fitBounds']).toHaveBeenLastCalledWith([[123.9025,10.306],[123.909,10.319]], {animate:false,maxZoom:15,padding:{top:window.innerWidth<=360?120:64,bottom:64,left:40,right:40}});
     // The second vehicle expires; no stale bounds should be retained.
     fixture.componentRef.setInput('vehicles', [first]);
     fixture.detectChanges();
