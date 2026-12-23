@@ -1,20 +1,18 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import {
-  IonAlert,
-  IonBackButton,
-  IonButton,
-  IonButtons,
-  IonContent,
-  IonHeader,
-  IonItem,
-  IonLabel,
-  IonList,
-  IonNote,
-  IonSpinner,
-  IonTitle,
-  IonToolbar,
-} from '@ionic/angular';
+import { IonAlert } from '@ionic/angular/ion-alert';
+import { IonBackButton } from '@ionic/angular/ion-back-button';
+import { IonButton } from '@ionic/angular/ion-button';
+import { IonButtons } from '@ionic/angular/ion-buttons';
+import { IonContent } from '@ionic/angular/ion-content';
+import { IonHeader } from '@ionic/angular/ion-header';
+import { IonItem } from '@ionic/angular/ion-item';
+import { IonLabel } from '@ionic/angular/ion-label';
+import { IonList } from '@ionic/angular/ion-list';
+import { IonNote } from '@ionic/angular/ion-note';
+import { IonSpinner } from '@ionic/angular/ion-spinner';
+import { IonTitle } from '@ionic/angular/ion-title';
+import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { firstValueFrom } from 'rxjs';
 
 import { apiErrorCode, apiErrorMessage } from '../core/api-error';
@@ -79,9 +77,9 @@ interface TargetOption {
             }
           </ion-list>
           @if (options().length === 0) {
-            <p class="supporting-text">Add a jeepney or group to your fleet to assign this route.</p>
+            <p class="supporting-text">No approved, active jeepney or active group is available.</p>
           }
-          <p class="supporting-text">The map view of this route arrives with the map release.</p>
+          <p class="supporting-text">Only approved, active jeepneys or active fleet groups can receive an assignment.</p>
         }
         <ion-alert
           [isOpen]="picking() !== null"
@@ -128,8 +126,8 @@ export class TransitDetailPage {
       this.route.set(route);
       // Targets come only from the Operator-scoped lists; the server re-checks ownership (403 otherwise).
       this.options.set([
-        ...jeepneys.map((j) => ({ label: `Jeepney ${j.plateNo}`, value: `j:${j.id}`, target: { jeepneyId: j.id } })),
-        ...groups.map((g) => ({ label: `Group ${g.name}`, value: `g:${g.id}`, target: { groupId: g.id } })),
+        ...jeepneys.filter(j => j.status === 'APPROVED' || j.status === 'ACTIVE').map((j) => ({ label: `Jeepney ${j.plateNo}`, value: `j:${j.id}`, target: { jeepneyId: j.id } })),
+        ...groups.filter(g => g.status === 'ACTIVE').map((g) => ({ label: `Group ${g.name}`, value: `g:${g.id}`, target: { groupId: g.id } })),
       ]);
     } catch (error: unknown) {
       this.error.set(apiErrorMessage(error, 'This route could not be loaded.'));
@@ -139,8 +137,9 @@ export class TransitDetailPage {
   }
 
   protected choose(direction: RouteDirection): void {
+    if (direction.status !== 'ACTIVE' || this.assigning()) return;
     this.notice.set(null);
-    this.alertInputs.set(this.options().map((o, i) => ({ type: 'radio', label: o.label, value: o.value, checked: i === 0 })));
+    this.alertInputs.set(this.options().map((o) => ({ type: 'radio', label: o.label, value: o.value, checked: false })));
     this.picking.set(direction);
   }
 

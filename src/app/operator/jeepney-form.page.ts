@@ -1,21 +1,19 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import {
-  IonBackButton,
-  IonButton,
-  IonButtons,
-  IonContent,
-  IonHeader,
-  IonInput,
-  IonItem,
-  IonLabel,
-  IonList,
-  IonNote,
-  IonSpinner,
-  IonTitle,
-  IonToolbar,
-} from '@ionic/angular';
+import { IonBackButton } from '@ionic/angular/ion-back-button';
+import { IonButton } from '@ionic/angular/ion-button';
+import { IonButtons } from '@ionic/angular/ion-buttons';
+import { IonContent } from '@ionic/angular/ion-content';
+import { IonHeader } from '@ionic/angular/ion-header';
+import { IonInput } from '@ionic/angular/ion-input';
+import { IonItem } from '@ionic/angular/ion-item';
+import { IonLabel } from '@ionic/angular/ion-label';
+import { IonList } from '@ionic/angular/ion-list';
+import { IonNote } from '@ionic/angular/ion-note';
+import { IonSpinner } from '@ionic/angular/ion-spinner';
+import { IonTitle } from '@ionic/angular/ion-title';
+import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { firstValueFrom } from 'rxjs';
 
 import { apiErrorMessage } from '../core/api-error';
@@ -56,6 +54,8 @@ const HEX = /^#[0-9A-Fa-f]{6}$/;
       <main class="page-stack narrow">
         @if (loading()) {
           <p role="status"><ion-spinner name="crescent" /> Loading jeepney…</p>
+        } @else if (loadFailure()) {
+          <app-state-panel panelId="jeepney-load-failure" icon="cloud-offline-outline" title="Could not load jeepney" [message]="loadFailure()!" actionLabel="Try again" (action)="retryLoad()" />
         } @else if (missing()) {
           <app-state-panel panelId="jeepney-missing" icon="bus-outline" title="Jeepney not available" message="It does not exist or is not part of your fleet." />
         } @else {
@@ -63,11 +63,13 @@ const HEX = /^#[0-9A-Fa-f]{6}$/;
             <ion-list lines="none">
               @if (jeepneyId) {
                 <ion-item>
-                  <ion-label><p>Plate number</p><h2>{{ existing()?.plateNo }}</h2></ion-label>
+                  <ion-label class="ion-text-wrap"><p>Plate number (read only)</p><h2>{{ existing()?.plateNo }}</h2><p>Plate number cannot be edited after registration. Contact VALRYDE Admin if a correction is needed.</p></ion-label>
                 </ion-item>
               } @else {
                 <ion-item>
                   <ion-input
+                    fill="outline"
+                    required
                     label="Plate number"
                     labelPlacement="stacked"
                     autocapitalize="characters"
@@ -85,7 +87,7 @@ const HEX = /^#[0-9A-Fa-f]{6}$/;
                 </div>
               </ion-item>
               <ion-item>
-                <ion-input label="Description (optional)" labelPlacement="stacked" formControlName="description" [counter]="true" maxlength="1000" />
+                <ion-input fill="outline" label="Description (optional)" labelPlacement="stacked" formControlName="description" [counter]="true" maxlength="1000" />
               </ion-item>
             </ion-list>
             <p id="jeepney-color-hint" class="supporting-text">
@@ -94,13 +96,14 @@ const HEX = /^#[0-9A-Fa-f]{6}$/;
             @if (failure()) {
               <ion-note color="danger" role="alert">{{ failure() }}</ion-note>
             }
-            <ion-button type="submit" expand="block" size="large" [disabled]="saving()">{{ jeepneyId ? 'Save changes' : 'Add jeepney' }}</ion-button>
+            <ion-button type="submit" expand="block" size="large" [disabled]="saving()">{{ saving() ? 'Saving…' : jeepneyId ? 'Save changes' : 'Add jeepney' }}</ion-button>
           </form>
         }
       </main>
     </ion-content>
   `,
   styles: `
+    ion-button { min-height: 44px; }
     .color-row { align-items: center; display: flex; gap: var(--vr-space-3); padding: var(--vr-space-2) 0; }
     .color-row input { block-size: 2.75rem; border: 1px solid var(--vr-color-border); border-radius: var(--vr-radius-sm); inline-size: 4rem; padding: 0; }
   `,
@@ -113,6 +116,7 @@ export class JeepneyFormPage {
   protected readonly backHref = this.jeepneyId ? `/operator/fleet/jeepneys/${this.jeepneyId}` : '/operator/fleet/jeepneys';
   protected readonly loading = signal(this.jeepneyId !== null);
   protected readonly missing = signal(false);
+  protected readonly loadFailure = signal<string | null>(null);
   protected readonly existing = signal<Jeepney | null>(null);
   protected readonly saving = signal(false);
   protected readonly failure = signal<string | null>(null);
@@ -137,14 +141,18 @@ export class JeepneyFormPage {
       this.missing.set(jeepney === null);
       if (jeepney) this.form.patchValue({ colorHex: jeepney.colorHex, description: jeepney.description ?? '' });
     } catch (error: unknown) {
-      this.failure.set(apiErrorMessage(error, 'This jeepney could not be loaded.'));
+      this.loadFailure.set(apiErrorMessage(error, 'This jeepney could not be loaded.'));
     } finally {
       this.loading.set(false);
     }
   }
 
+  protected retryLoad(): void {
+    if (this.jeepneyId) { this.loading.set(true); this.loadFailure.set(null); void this.loadExisting(this.jeepneyId); }
+  }
+
   protected async save(): Promise<void> {
-    if (this.form.invalid || this.saving()) {
+    if (this.loading() || this.loadFailure() || this.missing() || this.form.invalid || this.saving()) {
       this.form.markAllAsTouched();
       return;
     }

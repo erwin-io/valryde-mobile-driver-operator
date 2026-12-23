@@ -106,11 +106,67 @@ describe('FleetApiService', () => {
     jeepney.flush({ message: 'Jeepney added' });
   });
 
+  it('associates only the existing Driver verified email, scoped to this Operator', () => {
+    api.associateDriver('driver@example.test').subscribe();
+    const request = http.expectOne('/api/driver-associations');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ email: 'driver@example.test' });
+    request.flush({ association: {} });
+  });
+
+  it('unassigns the current Driver without a client-supplied driver or operator id', () => {
+    api.unassignDriver('j/1').subscribe();
+    const request = http.expectOne('/api/jeepneys/j%2F1/driver-assignment');
+    expect(request.request.method).toBe('DELETE');
+    expect(request.request.body).toBeNull();
+    request.flush({ assignment: {} });
+  });
+
+  it('reads actual paginated group memberships and removes by member business ID only', () => {
+    api.listGroupMembers('g/1', { memberType: 'DRIVER', page: 2, pageSize: 20 }).subscribe();
+    const request = http.expectOne(r => r.url === '/api/fleet-groups/g%2F1/members');
+    expect(request.request.params.toString()).toBe('memberType=DRIVER&page=2&pageSize=20');
+    request.flush({ members: [], pagination: { page: 2, pageSize: 20, total: 0, totalPages: 0 } });
+    api.removeDriverFromGroup('g/1', 'd/1').subscribe();
+    const driver = http.expectOne('/api/fleet-groups/g%2F1/drivers/d%2F1');
+    expect(driver.request.method).toBe('DELETE');
+    driver.flush(null, { status: 204, statusText: 'No Content' });
+    api.removeJeepneyFromGroup('g/1', 'j/1').subscribe();
+    const jeepney = http.expectOne('/api/fleet-groups/g%2F1/jeepneys/j%2F1');
+    expect(jeepney.request.method).toBe('DELETE');
+    jeepney.flush(null, { status: 204, statusText: 'No Content' });
+  });
+
   it('submits a GPS request for an application only', () => {
     api.submitGpsRequest('a-1').subscribe();
     const pending = http.expectOne('/api/gps-setup-requests');
     expect(pending.request.body).toEqual({ vehicleApplicationId: 'a-1' });
     pending.flush({ request: {} });
+  });
+
+  it('sends GPS preference as UTC and never Admin schedule', () => {
+    api.submitGpsRequest('a-1',{contactName:'Test',contactPhone:'09123456789',preferredInstallationAt:'2099-01-01T01:00:00.000Z'}).subscribe();
+    const pending=http.expectOne('/api/gps-setup-requests');
+    expect(pending.request.body).toEqual({vehicleApplicationId:'a-1',contactName:'Test',contactPhone:'09123456789',preferredInstallationAt:'2099-01-01T01:00:00.000Z'});
+    pending.flush({request:{}});
+  });
+
+  it('lists, creates and withdraws a text-only route change proposal', () => {
+    api.listRouteChanges(2).subscribe();
+    const list=http.expectOne(r=>r.url==='/api/route-change-requests');
+    expect(list.request.params.toString()).toBe('page=2&pageSize=50');
+    list.flush({requests:[],pagination:{page:2}});
+    const input={requestType:'CHANGE_ROUTE' as const,targetRouteId:'r-1',title:'Route change',description:'New terminal suggestion'};
+    api.createRouteChange(input).subscribe();
+    const create=http.expectOne('/api/route-change-requests');
+    expect(create.request.method).toBe('POST');
+    expect(create.request.body).toEqual(input);
+    create.flush({request:{}});
+    api.withdrawRouteChange('rc/1').subscribe();
+    const withdraw=http.expectOne('/api/route-change-requests/rc%2F1/withdraw');
+    expect(withdraw.request.method).toBe('POST');
+    expect(withdraw.request.body).toEqual({});
+    withdraw.flush({request:{}});
   });
 
   it('passes search and pagination to the public route list', () => {

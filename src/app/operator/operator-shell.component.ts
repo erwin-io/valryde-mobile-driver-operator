@@ -22,6 +22,12 @@ import { busOutline, documentTextOutline, gridOutline, mapOutline, personCircleO
       </ion-tab-bar>
     </ion-tabs>
   `,
+  styles: `
+    @media (max-width: 360px) {
+      ion-tab-button { min-width: 0; --padding-start: 2px; --padding-end: 2px; }
+      ion-label { font-size: 10px; white-space: nowrap; letter-spacing: 0; }
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OperatorShellComponent {

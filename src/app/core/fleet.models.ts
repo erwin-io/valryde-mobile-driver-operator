@@ -92,6 +92,9 @@ export interface GpsSetupRequest {
   requestedByUserId: string;
   status: GpsSetupStatus;
   verificationStatus: GpsVerificationStatus;
+  contactName?: string | null;
+  contactPhone?: string | null;
+  preferredInstallationAt?: string | null;
   scheduledAt: string | null;
   installedAt: string | null;
   rejectedReason: string | null;
@@ -154,3 +157,53 @@ export interface DriverAssignment {
 
 /** Exactly one target; the server rejects both or neither (400). */
 export type RouteAssignmentTarget = { jeepneyId: string } | { groupId: string };
+
+/** Server-authoritative G2 member records deliberately omit private account information. */
+export type GroupMemberType = 'DRIVER' | 'JEEPNEY';
+export interface GroupDriverMember {
+  memberType: 'DRIVER';
+  driverId: string;
+  displayName: string;
+  status: 'ACTIVE' | 'DISABLED';
+  activeJeepneyId: string | null;
+  joinedAt: string;
+}
+export interface GroupJeepneyMember {
+  memberType: 'JEEPNEY';
+  jeepneyId: string;
+  plateNo: string;
+  colorHex: string;
+  description: string | null;
+  status: JeepneyStatus;
+  activeDriverId: string | null;
+  joinedAt: string;
+}
+export type GroupMember = GroupDriverMember | GroupJeepneyMember;
+export interface DriverAssociation {
+  driverId: string;
+  userId: string;
+  email: string;
+  displayName: string;
+  operatorId: string;
+}
+
+export interface GpsRequestDetails {
+  contactName: string;
+  contactPhone: string;
+  preferredInstallationAt: string;
+}
+
+export interface RouteChangeInput {
+  requestType: 'ADD_ROUTE' | 'CHANGE_ROUTE';
+  targetRouteId?: string;
+  targetDirectionId?: string;
+  title: string;
+  description: string;
+}
+
+export interface RouteChangeRequest extends RouteChangeInput {
+  id: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'WITHDRAWN';
+  reviewNotes?: string | null;
+  createdAt: string;
+}

@@ -3,8 +3,6 @@ import { type Routes } from '@angular/router';
 import { environment } from '../environments/environment';
 import { guestGuard, roleGuard } from './core/role.guard';
 
-const placeholder = (title: string, stateTitle: string, message: string) => ({ title, stateTitle, message });
-
 // Account and security screens are identical in both role workspaces.
 const accountRoutes: Routes = [
   { path: 'account', loadComponent: () => import('./shared/account.page').then((module) => module.AccountPage) },
@@ -54,8 +52,8 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'home' },
       { path: 'home', loadComponent: () => import('./driver/driver-home.page').then((module) => module.DriverHomePage) },
       { path: 'map', loadComponent: () => import('./driver/driver-route-map.page').then((module) => module.DriverRouteMapPage) },
-      { path: 'group', data: placeholder('Group', 'Group scope not loaded', 'Same-group details require an approved server-scoped contract.'), loadComponent: () => import('./shared/placeholder-page.component').then((module) => module.PlaceholderPageComponent) },
-      { path: 'events', data: placeholder('Events', 'Event contract required', 'Compliance history and events remain an Agent B integration gate.'), loadComponent: () => import('./shared/placeholder-page.component').then((module) => module.PlaceholderPageComponent) },
+      { path: 'group', loadComponent: () => import('./driver/driver-group.page').then((module) => module.DriverGroupPage) },
+      { path: 'events', loadComponent: () => import('./driver/driver-events.page').then((module) => module.DriverEventsPage) },
       ...accountRoutes,
     ],
   },
@@ -67,6 +65,8 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       { path: 'dashboard', loadComponent: () => import('./operator/operator-dashboard.page').then((module) => module.OperatorDashboardPage) },
       { path: 'fleet', loadComponent: () => import('./operator/fleet-hub.page').then((module) => module.FleetHubPage) },
+      { path: 'fleet/live', loadComponent: () => import('./operator/operator-group-live.page').then((module) => module.OperatorGroupLivePage) },
+      { path: 'fleet/compliance', loadComponent: () => import('./operator/operator-compliance.page').then((module) => module.OperatorCompliancePage) },
       { path: 'fleet/jeepneys', loadComponent: () => import('./operator/jeepneys.page').then((module) => module.JeepneysPage) },
       { path: 'fleet/jeepneys/new', loadComponent: () => import('./operator/jeepney-form.page').then((module) => module.JeepneyFormPage) },
       { path: 'fleet/jeepneys/:id', loadComponent: () => import('./operator/jeepney-detail.page').then((module) => module.JeepneyDetailPage) },
@@ -77,6 +77,7 @@ export const routes: Routes = [
       { path: 'fleet/groups/:id', loadComponent: () => import('./operator/group-detail.page').then((module) => module.GroupDetailPage) },
       { path: 'fleet/groups/:id/edit', loadComponent: () => import('./operator/group-form.page').then((module) => module.GroupFormPage) },
       { path: 'transits', loadComponent: () => import('./operator/transits.page').then((module) => module.TransitsPage) },
+      { path: 'transits/summary', loadComponent: () => import('./operator/operator-transit-summary.page').then((module) => module.OperatorTransitSummaryPage) },
       { path: 'transits/:routeId', loadComponent: () => import('./operator/transit-detail.page').then((module) => module.TransitDetailPage) },
       { path: 'requests', loadComponent: () => import('./operator/requests.page').then((module) => module.RequestsPage) },
       ...accountRoutes,

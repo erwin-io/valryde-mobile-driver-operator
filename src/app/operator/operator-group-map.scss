@@ -1,0 +1,24 @@
+app-operator-group-map .operator-map-frame {
+  position: relative;
+  height: clamp(15rem, 39vh, 23rem);
+  isolation: isolate;
+  background: #e6eef3;
+  border: 1px solid var(--vr-color-border);
+  border-radius: var(--vr-radius-md);
+  overflow: hidden;
+}
+app-operator-group-map .operator-map-canvas { position:absolute; inset:0; }
+app-operator-group-map .operator-map-recenter { position:absolute; right:.5rem; top:.35rem; z-index:2; min-height:44px; min-width:44px; }
+app-operator-group-map .operator-map-message {
+  position:absolute; bottom:1.6rem; left:.5rem; right:.5rem; z-index:2; pointer-events:none;
+  color:var(--vr-color-text); background:var(--vr-color-surface); border:1px solid var(--vr-color-border);
+  border-radius:var(--vr-radius-sm); padding:.6rem; font-size:.8rem;
+}
+
+app-operator-group-map .maplibregl-map { position:absolute; overflow:hidden; }
+app-operator-group-map .maplibregl-canvas { position:absolute; left:0; top:0; }
+app-operator-group-map .maplibregl-canvas-container { height:100%; }
+app-operator-group-map .maplibregl-canvas-container.maplibregl-interactive { cursor:grab; user-select:none; touch-action:none; }
+app-operator-group-map .maplibregl-canvas-container.maplibregl-interactive:active { cursor:grabbing; }
+app-operator-group-map .operator-map-attribution { position:absolute; bottom:0; right:0; z-index:2; font-size:.6rem; line-height:1.4; padding:2px 4px; background:rgba(255,255,255,.92); color:#263142; text-align:right; }
+app-operator-group-map .operator-map-attribution a { color:inherit; }

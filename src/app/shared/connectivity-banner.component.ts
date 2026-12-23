@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { IonIcon } from '@ionic/angular';
+import { IonIcon } from '@ionic/angular/ion-icon';
 import { cloudOfflineOutline } from 'ionicons/icons';
 import { addIcons } from 'ionicons';
 

@@ -6,12 +6,18 @@ import { environment } from '../../environments/environment';
 import type {
   EffectiveRouteDirection,
   DriverAssignment,
+  DriverAssociation,
+  GroupMember,
+  GroupMemberType,
   DriverDirectoryEntry,
   DriverDirectoryQuery,
   FleetGroup,
   FleetGroupCreate,
   FleetGroupUpdate,
   GpsSetupRequest,
+  GpsRequestDetails,
+  RouteChangeInput,
+  RouteChangeRequest,
   Jeepney,
   JeepneyCreate,
   JeepneyUpdate,
@@ -50,6 +56,36 @@ export class FleetApiService {
     return this.http
       .post<{ assignment: DriverAssignment }>(`${this.api}/jeepneys/${encodeURIComponent(jeepneyId)}/driver-assignment`, { driverId })
       .pipe(map((response) => response.assignment));
+  }
+
+  /** Associate an already self-registered verified Driver, not an invitation or account creation. */
+  associateDriver(email: string): Observable<DriverAssociation> {
+    return this.http.post<{ association: DriverAssociation }>(`${this.api}/driver-associations`, { email })
+      .pipe(map(response => response.association));
+  }
+
+  unassignDriver(jeepneyId: string): Observable<DriverAssignment> {
+    return this.http.delete<{ assignment: DriverAssignment }>(
+      `${this.api}/jeepneys/${encodeURIComponent(jeepneyId)}/driver-assignment`,
+    ).pipe(map(response => response.assignment));
+  }
+
+  /** Exact paginated, server-authoritative group memberships. */
+  listGroupMembers(groupId: string, query: { memberType?: GroupMemberType; page?: number; pageSize?: number } = {}):
+      Observable<{ members: GroupMember[]; pagination: Pagination }> {
+    let params = new HttpParams();
+    for (const [key, value] of Object.entries(query)) if (value !== undefined) params = params.set(key, String(value));
+    return this.http.get<{ members: GroupMember[]; pagination: Pagination }>(
+      `${this.api}/fleet-groups/${encodeURIComponent(groupId)}/members`, { params },
+    );
+  }
+
+  removeDriverFromGroup(groupId: string, driverId: string): Observable<null> {
+    return this.http.delete<null>(`${this.api}/fleet-groups/${encodeURIComponent(groupId)}/drivers/${encodeURIComponent(driverId)}`);
+  }
+
+  removeJeepneyFromGroup(groupId: string, jeepneyId: string): Observable<null> {
+    return this.http.delete<null>(`${this.api}/fleet-groups/${encodeURIComponent(groupId)}/jeepneys/${encodeURIComponent(jeepneyId)}`);
   }
 
   createJeepney(input: JeepneyCreate): Observable<Jeepney> {
@@ -107,10 +143,27 @@ export class FleetApiService {
   }
 
   /** Only an APPROVED application can be submitted (409 VEHICLE_NOT_APPROVED otherwise). */
-  submitGpsRequest(vehicleApplicationId: string): Observable<GpsSetupRequest> {
+  submitGpsRequest(vehicleApplicationId: string, details?: GpsRequestDetails): Observable<GpsSetupRequest> {
     return this.http
-      .post<{ request: GpsSetupRequest }>(`${this.api}/gps-setup-requests`, { vehicleApplicationId })
+      .post<{ request: GpsSetupRequest }>(`${this.api}/gps-setup-requests`, { vehicleApplicationId, ...details })
       .pipe(map((r) => r.request));
+  }
+
+  listRouteChanges(page = 1): Observable<{ requests: RouteChangeRequest[]; pagination: Pagination }> {
+    return this.http.get<{ requests: RouteChangeRequest[]; pagination: Pagination }>(
+      `${this.api}/route-change-requests`, { params: { page, pageSize: 50 } },
+    );
+  }
+
+  createRouteChange(input: RouteChangeInput): Observable<RouteChangeRequest> {
+    return this.http.post<{ request: RouteChangeRequest }>(`${this.api}/route-change-requests`, input)
+      .pipe(map(r => r.request));
+  }
+
+  withdrawRouteChange(id: string): Observable<RouteChangeRequest> {
+    return this.http.post<{ request: RouteChangeRequest }>(
+      `${this.api}/route-change-requests/${encodeURIComponent(id)}/withdraw`, {},
+    ).pipe(map(r => r.request));
   }
 
   /** Public official routes: ACTIVE routes and directions only. */

@@ -1,5 +1,15 @@
 import { Component, ChangeDetectionStrategy, inject, signal, type OnDestroy, type OnInit } from '@angular/core';
-import { IonHeader, IonToolbar, IonTitle, IonContent, IonButton, IonItem, IonLabel, IonList, IonSelect, IonSelectOption, IonSpinner } from '@ionic/angular';
+import { IonHeader } from '@ionic/angular/ion-header';
+import { IonToolbar } from '@ionic/angular/ion-toolbar';
+import { IonTitle } from '@ionic/angular/ion-title';
+import { IonContent } from '@ionic/angular/ion-content';
+import { IonButton } from '@ionic/angular/ion-button';
+import { IonItem } from '@ionic/angular/ion-item';
+import { IonLabel } from '@ionic/angular/ion-label';
+import { IonList } from '@ionic/angular/ion-list';
+import { IonSelect } from '@ionic/angular/ion-select';
+import { IonSelectOption } from '@ionic/angular/ion-select-option';
+import { IonSpinner } from '@ionic/angular/ion-spinner';
 import { firstValueFrom } from 'rxjs';
 import { FleetApiService } from '../core/fleet-api.service';
 import { DriverLiveContext } from './driver-live-context';

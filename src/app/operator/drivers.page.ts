@@ -1,22 +1,23 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import {
-  IonBackButton,
-  IonButton,
-  IonButtons,
-  IonContent,
-  IonHeader,
-  IonInput,
-  IonItem,
-  IonLabel,
-  IonList,
-  IonNote,
-  IonSpinner,
-  IonTitle,
-  IonToolbar,
-} from '@ionic/angular';
+import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { IonBackButton } from '@ionic/angular/ion-back-button';
+import { IonButton } from '@ionic/angular/ion-button';
+import { IonButtons } from '@ionic/angular/ion-buttons';
+import { IonContent } from '@ionic/angular/ion-content';
+import { IonHeader } from '@ionic/angular/ion-header';
+import { IonInput } from '@ionic/angular/ion-input';
+import { IonModal } from '@ionic/angular/ion-modal';
+import { IonSearchbar } from '@ionic/angular/ion-searchbar';
+import { IonItem } from '@ionic/angular/ion-item';
+import { IonLabel } from '@ionic/angular/ion-label';
+import { IonList } from '@ionic/angular/ion-list';
+import { IonNote } from '@ionic/angular/ion-note';
+import { IonSpinner } from '@ionic/angular/ion-spinner';
+import { IonTitle } from '@ionic/angular/ion-title';
+import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { firstValueFrom } from 'rxjs';
 
-import { apiErrorMessage } from '../core/api-error';
+import { apiErrorCode, apiErrorMessage } from '../core/api-error';
 import { FleetApiService } from '../core/fleet-api.service';
 import type { DriverDirectoryEntry, Jeepney, Pagination } from '../core/fleet.models';
 import { StatePanelComponent } from '../shared/state-panel.component';
@@ -26,12 +27,15 @@ import { StatusPillComponent } from '../shared/status-pill.component';
   selector: 'app-drivers-page',
   standalone: true,
   imports: [
+    ReactiveFormsModule,
     IonBackButton,
     IonButton,
     IonButtons,
     IonContent,
     IonHeader,
     IonInput,
+    IonModal,
+    IonSearchbar,
     IonItem,
     IonLabel,
     IonList,
@@ -47,14 +51,14 @@ import { StatusPillComponent } from '../shared/status-pill.component';
       <ion-toolbar>
         <ion-buttons slot="start"><ion-back-button defaultHref="/operator/fleet" /></ion-buttons>
         <ion-title>Drivers</ion-title>
+        <ion-buttons slot="end"><ion-button (click)="openAssociation()">Link driver</ion-button></ion-buttons>
       </ion-toolbar>
       <ion-toolbar>
-        <ion-input
+        <ion-searchbar
           class="search"
-          type="search"
           aria-label="Search drivers"
           placeholder="Search name or email"
-          [clearInput]="true"
+          [value]="query"
           [debounce]="300"
           (ionInput)="search($any($event).detail.value ?? '')"
         />
@@ -62,13 +66,14 @@ import { StatusPillComponent } from '../shared/status-pill.component';
     </ion-header>
     <ion-content class="page-content">
       <main class="page-stack">
-        <p class="supporting-text">This directory is scoped by your signed-in Operator session. Assignment controls use each Driver business ID, never the User ID.</p>
+        <p class="supporting-text">Manage drivers linked to your fleet. Assign vehicles from their jeepney details.</p>
+        @if (associationNotice()) { <ion-note role="status" color="success">{{ associationNotice() }}</ion-note> }
         @if (loading() && drivers().length === 0) {
           <p role="status"><ion-spinner name="crescent" /> Loading drivers…</p>
         } @else if (error()) {
           <app-state-panel panelId="drivers-error" icon="people-outline" title="Driver directory unavailable" [message]="error()!" actionLabel="Try again" (action)="load(true)" />
         } @else if (drivers().length === 0) {
-          <app-state-panel panelId="drivers-empty" icon="people-outline" title="No drivers found" [message]="query ? 'No Driver matches your search.' : 'No Driver is associated with this Operator account.'" />
+          <app-state-panel panelId="drivers-empty" icon="people-outline" title="No drivers found" [message]="query ? 'No Driver matches your search.' : 'No driver is linked to your fleet yet.'" />
         } @else {
           <ion-list inset="true">
             @for (driver of drivers(); track driver.driverId) {
@@ -91,9 +96,31 @@ import { StatusPillComponent } from '../shared/status-pill.component';
           }
         }
       </main>
+      <ion-modal [isOpen]="associationOpen()" [canDismiss]="canDismissAssociation" (didDismiss)="associationOpen.set(false)">
+        <ng-template>
+          <ion-header><ion-toolbar>
+            <ion-title>Link a driver</ion-title>
+            <ion-buttons slot="end"><ion-button [disabled]="associating()" (click)="associationOpen.set(false)">Cancel</ion-button></ion-buttons>
+          </ion-toolbar></ion-header>
+          <ion-content class="page-content">
+            <main class="page-stack narrow">
+              <p class="supporting-text">Ask the driver to register and verify their email first. Link their verified email to your fleet; this does not create an account or send an invitation.</p>
+              <form class="form-card" (submit)="$event.preventDefault(); associate()">
+                <ion-input fill="outline" type="email" inputmode="email" autocomplete="email" label="Verified driver email" labelPlacement="stacked"
+                  maxlength="320" [formControl]="associationEmail" errorText="Enter a valid email address." />
+                @if (associationError()) { <ion-note role="alert" color="danger">{{ associationError() }}</ion-note> }
+                <ion-button type="submit" expand="block" [disabled]="associating()">
+                  @if (associating()) { <ion-spinner slot="start" name="crescent" /> }
+                  {{ associating() ? 'Linking…' : 'Link driver' }}
+                </ion-button>
+              </form>
+            </main>
+          </ion-content>
+        </ng-template>
+      </ion-modal>
     </ion-content>
   `,
-  styles: `.search { --padding-start: var(--vr-space-4); --padding-end: var(--vr-space-4); }`,
+  styles: `.search { padding-inline: var(--vr-space-3); } ion-button { min-height: 44px; }`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DriversPage {
@@ -106,6 +133,12 @@ export class DriversPage {
   protected readonly pagination = signal<Pagination | null>(null);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
+  protected readonly associationOpen = signal(false);
+  protected readonly associating = signal(false);
+  protected readonly associationError = signal<string | null>(null);
+  protected readonly associationNotice = signal<string | null>(null);
+  protected readonly associationEmail = new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email, Validators.maxLength(320)] });
+  protected readonly canDismissAssociation = async () => !this.associating();
 
   constructor() {
     void this.load(true);
@@ -117,7 +150,7 @@ export class DriversPage {
   }
 
   protected search(value: string): void {
-    this.query = value.trim();
+    this.query = value.trim().slice(0, 100);
     void this.load(true);
   }
 
@@ -139,6 +172,38 @@ export class DriversPage {
       if (epoch === this.loadEpoch) this.error.set(apiErrorMessage(error, 'The Driver directory could not be loaded.'));
     } finally {
       if (epoch === this.loadEpoch) this.loading.set(false);
+    }
+  }
+
+  protected openAssociation(): void {
+    this.associationEmail.reset();
+    this.associationError.set(null);
+    this.associationNotice.set(null);
+    this.associationOpen.set(true);
+  }
+
+  protected async associate(): Promise<void> {
+    if (this.associating()) return;
+    this.associationEmail.setValue(this.associationEmail.value.trim());
+    if (this.associationEmail.invalid) {
+      this.associationEmail.markAsTouched();
+      return;
+    }
+    this.associating.set(true);
+    this.associationError.set(null);
+    try {
+      const linked = await firstValueFrom(this.api.associateDriver(this.associationEmail.value));
+      this.associating.set(false);
+      this.associationOpen.set(false);
+      this.associationNotice.set(`${linked.displayName} is linked to your fleet.`);
+      this.query = '';
+      await this.load(true);
+    } catch (error: unknown) {
+      this.associationError.set(apiErrorCode(error) === 'DRIVER_NOT_READY'
+        ? 'The driver needs to register and verify this email before you can link their account.'
+        : apiErrorMessage(error, 'The driver could not be linked.'));
+    } finally {
+      this.associating.set(false);
     }
   }
 

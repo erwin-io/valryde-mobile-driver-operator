@@ -1,6 +1,14 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { IonContent, IonHeader, IonIcon, IonItem, IonLabel, IonList, IonNote, IonTitle, IonToolbar } from '@ionic/angular';
+import { IonContent } from '@ionic/angular/ion-content';
+import { IonHeader } from '@ionic/angular/ion-header';
+import { IonIcon } from '@ionic/angular/ion-icon';
+import { IonItem } from '@ionic/angular/ion-item';
+import { IonLabel } from '@ionic/angular/ion-label';
+import { IonList } from '@ionic/angular/ion-list';
+import { IonNote } from '@ionic/angular/ion-note';
+import { IonTitle } from '@ionic/angular/ion-title';
+import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { addIcons } from 'ionicons';
 import { busOutline, mapOutline, peopleOutline, personOutline } from 'ionicons/icons';
 import { firstValueFrom } from 'rxjs';
@@ -31,9 +39,9 @@ import { FleetApiService } from '../core/fleet-api.service';
             <ion-label class="ion-text-wrap"><h2>Drivers</h2><p>Directory and vehicle assignments</p></ion-label>
             <ion-note slot="end">{{ driverCount() ?? '—' }}</ion-note>
           </ion-item>
-          <ion-item [disabled]="true">
+          <ion-item routerLink="/operator/fleet/live" detail="true">
             <ion-icon name="map-outline" slot="start" aria-hidden="true" />
-            <ion-label class="ion-text-wrap"><h2>Live fleet map</h2><p>Coming with GPS tracking</p></ion-label>
+            <ion-label class="ion-text-wrap"><h2>Live fleet map</h2><p>Track permitted jeepneys in real time</p></ion-label>
           </ion-item>
         </ion-list>
       </main>

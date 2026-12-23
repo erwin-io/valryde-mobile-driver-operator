@@ -7,7 +7,8 @@ import {
   withComponentInputBinding,
   withPreloading,
 } from '@angular/router';
-import { IonicRouteStrategy, provideIonicAngular } from '@ionic/angular';
+import { IonicRouteStrategy } from '@ionic/angular/ionic-route-strategy';
+import { provideIonicAngular } from '@ionic/angular/provide';
 
 import { authInterceptor } from './core/auth.interceptor';
 import { SessionService } from './core/session.service';

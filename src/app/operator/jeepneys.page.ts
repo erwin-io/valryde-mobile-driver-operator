@@ -1,19 +1,17 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import {
-  IonBackButton,
-  IonButton,
-  IonButtons,
-  IonContent,
-  IonHeader,
-  IonItem,
-  IonLabel,
-  IonList,
-  IonInput,
-  IonSkeletonText,
-  IonTitle,
-  IonToolbar,
-} from '@ionic/angular';
+import { IonBackButton } from '@ionic/angular/ion-back-button';
+import { IonButton } from '@ionic/angular/ion-button';
+import { IonButtons } from '@ionic/angular/ion-buttons';
+import { IonContent } from '@ionic/angular/ion-content';
+import { IonHeader } from '@ionic/angular/ion-header';
+import { IonItem } from '@ionic/angular/ion-item';
+import { IonLabel } from '@ionic/angular/ion-label';
+import { IonList } from '@ionic/angular/ion-list';
+import { IonSearchbar } from '@ionic/angular/ion-searchbar';
+import { IonSkeletonText } from '@ionic/angular/ion-skeleton-text';
+import { IonTitle } from '@ionic/angular/ion-title';
+import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { firstValueFrom } from 'rxjs';
 
 import { apiErrorMessage } from '../core/api-error';
@@ -36,7 +34,7 @@ import { StatusPillComponent } from '../shared/status-pill.component';
     IonItem,
     IonLabel,
     IonList,
-    IonInput,
+    IonSearchbar,
     IonSkeletonText,
     IonTitle,
     IonToolbar,
@@ -51,7 +49,7 @@ import { StatusPillComponent } from '../shared/status-pill.component';
         <ion-buttons slot="end"><ion-button routerLink="/operator/fleet/jeepneys/new">Add</ion-button></ion-buttons>
       </ion-toolbar>
       <ion-toolbar>
-        <ion-input class="search" type="search" aria-label="Search plate number" placeholder="Search plate number" [clearInput]="true" (ionInput)="query.set($any($event).detail.value ?? '')" />
+        <ion-searchbar class="search" aria-label="Search plate number" placeholder="Search plate number" (ionInput)="query.set($any($event).detail.value ?? '')" />
       </ion-toolbar>
     </ion-header>
     <ion-content class="page-content">
@@ -98,7 +96,7 @@ import { StatusPillComponent } from '../shared/status-pill.component';
       </main>
     </ion-content>
   `,
-  styles: `.search { padding: 0 var(--vr-space-4); }
+  styles: `.search { padding-inline: var(--vr-space-3); }
     .swatch { border: 1px solid var(--vr-color-border); border-radius: 50%; height: 1.5rem; width: 1.5rem; }`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

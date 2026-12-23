@@ -5,6 +5,10 @@ import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angul
 import { of, Subject, throwError } from 'rxjs';
 
 import { DriverHomePage } from '../driver/driver-home.page';
+import { DriverTrackingService } from '../driver/driver-tracking.service';
+import { SessionService } from '../core/session.service';
+import { TokenStoreService } from '../core/token-store.service';
+import { OperatorTrackingService } from './operator-tracking.service';
 import { FleetApiService } from '../core/fleet-api.service';
 import type { DriverDirectoryEntry, FleetGroup, GpsSetupRequest, Jeepney, TransitRoute, VehicleApplication } from '../core/fleet.models';
 import { DriversPage } from './drivers.page';
@@ -106,6 +110,7 @@ describe('Operator fleet pages', () => {
   type Mock = ReturnType<typeof vi.fn>;
   let api: Record<
     | 'listJeepneys'
+    | 'currentAssignment'
     | 'createJeepney'
     | 'updateJeepney'
     | 'effectiveRoute'
@@ -122,7 +127,7 @@ describe('Operator fleet pages', () => {
     | 'listDrivers'
     | 'assignDriver'
     | 'addDriverToGroup'
-    | 'addJeepneyToGroup',
+    | 'addJeepneyToGroup' | 'listGroupMembers' | 'removeDriverFromGroup' | 'removeJeepneyFromGroup' | 'associateDriver' | 'unassignDriver' | 'listRouteChanges' | 'createRouteChange' | 'withdrawRouteChange',
     Mock
   >;
 
@@ -132,6 +137,10 @@ describe('Operator fleet pages', () => {
       providers: [
         provideRouter([]),
         { provide: FleetApiService, useValue: api },
+        { provide: DriverTrackingService, useValue: { own: () => of({status:'unavailable', vehicles:[]}), permittedGroups: async () => [] } },
+        { provide: SessionService, useValue: { activeRole: () => 'DRIVER', user: () => null } },
+        { provide: TokenStoreService, useValue: { accessToken: () => null } },
+        { provide: OperatorTrackingService, useValue: { readSnapshot: () => of(null) } },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap(params), queryParamMap: convertToParamMap({}) } } },
       ],
     });
@@ -160,6 +169,7 @@ describe('Operator fleet pages', () => {
 
   beforeEach(() => {
     api = {
+      currentAssignment: vi.fn(() => of({jeepneyId:'j-1'})),
       listJeepneys: vi.fn(() => of([jeepney(), jeepney({ id: 'j-2', plateNo: 'XYZ 789', status: 'ACTIVE' })])),
       createJeepney: vi.fn(() => of(jeepney({ id: 'j-new' }))),
       updateJeepney: vi.fn(() => of(jeepney())),
@@ -180,6 +190,15 @@ describe('Operator fleet pages', () => {
       assignDriver: vi.fn(() => of({ id: 'da-1', driverId: 'd-1', jeepneyId: 'j-1', active: true })),
       addDriverToGroup: vi.fn(() => of('Driver added')),
       addJeepneyToGroup: vi.fn(() => of('Jeepney added')),
+      listGroupMembers: vi.fn(() => of({members:[],pagination:{page:1,pageSize:100,total:0,totalPages:0}})),
+      removeDriverFromGroup: vi.fn(() => of(null)),
+      removeJeepneyFromGroup: vi.fn(() => of(null)),
+      associateDriver: vi.fn(() => of({driverId:'d-1'})),
+      unassignDriver: vi.fn(() => of({active:false})),
+      listRouteChanges: vi.fn(() => of({requests:[],pagination:{page:1,pageSize:50,total:0,totalPages:0}})),
+      createRouteChange: vi.fn(() => of({id:'rc-1'})),
+      withdrawRouteChange: vi.fn(() => of({id:'rc-1',status:'WITHDRAWN'})),
+
     };
   });
 
@@ -418,7 +437,7 @@ describe('Operator fleet pages', () => {
       await page.assignDriver();
       await settle();
       expect(api.assignDriver).toHaveBeenCalledWith('j-1', 'd-1');
-      expect(api.listDrivers).toHaveBeenLastCalledWith({ status: 'ACTIVE', page: 1, pageSize: 100 });
+      expect(api.listDrivers).toHaveBeenLastCalledWith({ page: 1, pageSize: 100 });
       expect(text()).toContain('Juan Dela Cruz is now assigned to this jeepney.');
     });
 
@@ -487,14 +506,11 @@ describe('Operator fleet pages', () => {
       expect((await render(GroupDetailPage, { id: 'other-group' })).text()).toContain('Group not available');
     });
 
-    it('shows known Driver membership while clearly retaining G2 read/removal gates', async () => {
-      api.listDrivers.mockReturnValue(
-        of({ drivers: [driver({ groupIds: ['g-1'] })], pagination: { page: 1, pageSize: 100, total: 1, totalPages: 1 } }),
-      );
+    it('renders authoritative Driver membership with removal available', async () => {
+      api.listGroupMembers.mockReturnValue(of({members:[{memberType:'DRIVER',driverId:'d-1',displayName:'Juan Dela Cruz',status:'ACTIVE',activeJeepneyId:null,joinedAt:''}],pagination:{page:1,pageSize:100,total:1,totalPages:1}}));
       const { text } = await render(GroupDetailPage, { id: 'g-1' });
       expect(text()).toContain('Juan Dela Cruz');
-      expect(text()).toContain('Known member · removal unavailable');
-      expect(text()).toContain('G2 does not expose current jeepney membership');
+      expect(text()).toContain('Remove');
     });
 
     it('adds a Driver and jeepney with their business IDs', async () => {
@@ -506,11 +522,11 @@ describe('Operator fleet pages', () => {
       await page.addDriver(driver());
       await settle();
       expect(api.addDriverToGroup).toHaveBeenCalledWith('g-1', 'd-1');
-      expect(text()).toContain('Known Driver memberships were refreshed.');
+      expect(text()).toContain('Group memberships were refreshed.');
       await page.addJeepney(jeepney());
       await settle();
       expect(api.addJeepneyToGroup).toHaveBeenCalledWith('g-1', 'j-1');
-      expect(text()).toContain('Membership listing and removal remain unavailable until G2.');
+      expect(text()).toContain('ABC 123 was added to this group.');
     });
 
     it('serializes group additions while a mutation is pending', async () => {
@@ -579,26 +595,28 @@ describe('Operator fleet pages', () => {
       expect(text()).toMatch(/Drivers[\s\S]*—/);
     });
 
-    it('lists the jeepneys a Driver can access with server route summaries, without claiming an assignment', async () => {
+    it('shows only the server-confirmed Driver assignment and route summary', async () => {
       api.effectiveRoute.mockImplementation((id: string) =>
         id === 'j-1' ? of({ direction: { originName: 'Cubao', destinationName: 'Quiapo' } }) : rejected(409, 'ROUTE_ASSIGNMENT_CONFLICT'),
       );
       const { text } = await render(DriverHomePage);
-      expect(text()).toContain('Jeepneys you can access');
-      expect(text()).toContain("doesn't yet show which one you are assigned to");
+      expect(text()).toContain('Current assignment');
       expect(text()).toContain('Cubao → Quiapo');
-      expect(text()).toContain('Route unavailable — contact your operator');
+      expect(text()).not.toContain('Route unavailable — contact your operator');
     });
 
     it('shows the no-assignment state for a Driver without jeepneys', async () => {
-      api.listJeepneys.mockReturnValue(of([]));
-      expect((await render(DriverHomePage)).text()).toContain('No authorized jeepney');
+      api.currentAssignment.mockReturnValue(of(null));
+      expect((await render(DriverHomePage)).text()).toContain('No assigned jeepney');
     });
   });
 
   describe('GPS installation (D4, checklist 55)', () => {
-    const clickButton = (root: HTMLElement, label: string) =>
-      [...root.querySelectorAll('ion-button')].find((b) => b.textContent?.includes(label))?.dispatchEvent(new Event('click'));
+    const requestGps = async (instance: unknown) => {
+      const page = instance as {gpsForm:{setValue(input:object):void};requestGps():Promise<void>};
+      page.gpsForm.setValue({contactName:'Test contact',contactPhone:'09123456789',preferredInstallationAt:'2099-01-01T09:00'});
+      await page.requestGps();
+    };
 
     it('explains that GPS setup waits for Admin approval', async () => {
       api.listApplications.mockReturnValue(of([application({ status: 'PENDING' })]));
@@ -612,9 +630,9 @@ describe('Operator fleet pages', () => {
       api.listApplications.mockReturnValue(of([application({ status: 'APPROVED' })]));
       const { fixture, settle, text } = await render(JeepneyDetailPage, { id: 'j-1' });
       api.listGpsRequests.mockReturnValue(of([gpsRequest()]));
-      clickButton(fixture.nativeElement as HTMLElement, 'Request GPS installation');
+      await requestGps(fixture.componentInstance);
       await settle();
-      expect(api.submitGpsRequest).toHaveBeenCalledWith('a-1');
+      expect(api.submitGpsRequest).toHaveBeenCalledWith('a-1',{contactName:'Test contact',contactPhone:'09123456789',preferredInstallationAt:'2099-01-01T01:00:00.000Z'});
       expect(text()).toContain('Installation request');
       expect(text()).toContain('Pending');
       expect(text()).toContain('Tracking starts only after VALRYDE verifies the installed device.');
@@ -625,7 +643,7 @@ describe('Operator fleet pages', () => {
       api.listApplications.mockReturnValue(of([application({ status: 'APPROVED' })]));
       api.submitGpsRequest.mockReturnValue(rejected(409, 'VEHICLE_NOT_APPROVED', 'Vehicle application must be approved first'));
       const { fixture, settle, text } = await render(JeepneyDetailPage, { id: 'j-1' });
-      clickButton(fixture.nativeElement as HTMLElement, 'Request GPS installation');
+      await requestGps(fixture.componentInstance);
       await settle();
       expect(text()).toContain('Vehicle application must be approved first');
       expect(text()).not.toContain('Installation request');
@@ -637,7 +655,7 @@ describe('Operator fleet pages', () => {
       );
       const { text } = await render(JeepneyDetailPage, { id: 'j-1' });
       expect(text()).toContain('Installed — awaiting verification');
-      expect(text()).toContain('2026-10-25 09:00');
+      expect(text()).toContain('2026-10-25 17:00 PHT');
       expect(text()).not.toContain('Verified');
       TestBed.resetTestingModule();
       api.listGpsRequests.mockReturnValue(of([gpsRequest({ status: 'REJECTED', rejectedReason: 'Wiring not accessible' })]));
@@ -647,10 +665,23 @@ describe('Operator fleet pages', () => {
     it('lists applications and GPS requests with plates; route-change requests stay gated', async () => {
       api.listApplications.mockReturnValue(of([application()]));
       api.listGpsRequests.mockReturnValue(of([gpsRequest({ status: 'SCHEDULED' })]));
+      api.listRouteChanges.mockReturnValue(rejected(404,'NOT_FOUND'));
       const { text } = await render(RequestsPage);
       expect(text()).toContain('ABC 123');
       expect(text()).toContain('Installation scheduled');
-      expect(text()).toContain('accept route addition or change requests yet');
+      expect(text()).toContain('Route requests unavailable');
+    });
+  });
+
+  describe('Route change proposals', () => {
+    it('submits a text-only new route without touching official routes', async () => {
+      const {fixture}=await render(RequestsPage);
+      const page=fixture.componentInstance as unknown as {openEditor():void;form:{patchValue(v:object):void};submitRouteChange():Promise<void>};
+      page.openEditor();
+      page.form.patchValue({title:'New terminal route',description:'Connect these two terminals for commuters'});
+      await page.submitRouteChange();
+      expect(api.createRouteChange).toHaveBeenCalledWith({requestType:'ADD_ROUTE',title:'New terminal route',description:'Connect these two terminals for commuters'});
+      expect(api.assignRoute).not.toHaveBeenCalled();
     });
   });
 
@@ -677,7 +708,7 @@ describe('Operator fleet pages', () => {
     it('offers only the operator-scoped jeepneys and groups as targets', async () => {
       const { fixture } = await render(TransitDetailPage, { routeId: 'r-1' });
       const page = fixture.componentInstance as unknown as Detail;
-      expect(page.options().map((o) => o.value)).toEqual(['j:j-1', 'j:j-2', 'g:g-1']);
+      expect(page.options().map((o) => o.value)).toEqual(['j:j-2', 'g:g-1']);
     });
 
     it('assigns a direction to exactly one target', async () => {
@@ -697,7 +728,7 @@ describe('Operator fleet pages', () => {
       const page = fixture.componentInstance as unknown as Detail;
       page.choose(transitRoute.directions[0]);
       const first = page.assign('g:g-1');
-      const second = page.assign('j:j-1');
+      const second = page.assign('j:j-2');
       expect(api.assignRoute).toHaveBeenCalledTimes(1);
       pending.next({});
       pending.complete();
@@ -714,7 +745,7 @@ describe('Operator fleet pages', () => {
       const { fixture, settle, text } = await render(TransitDetailPage, { routeId: 'r-1' });
       const page = fixture.componentInstance as unknown as Detail;
       page.choose(transitRoute.directions[0]);
-      await page.assign('j:j-1');
+      await page.assign('j:j-2');
       await settle();
       expect(text()).toContain(expected);
     });
@@ -727,7 +758,7 @@ describe('Operator fleet pages', () => {
       page.choose(transitRoute.directions[0]);
       await page.assign('j:anything');
       expect(api.assignRoute).not.toHaveBeenCalled();
-      expect(text()).toContain('Add a jeepney or group to your fleet to assign this route.');
+      expect(text()).toContain('No approved, active jeepney or active group is available.');
     });
   });
 });

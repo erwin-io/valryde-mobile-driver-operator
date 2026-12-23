@@ -1,22 +1,20 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import {
-  IonBackButton,
-  IonButton,
-  IonButtons,
-  IonContent,
-  IonHeader,
-  IonInput,
-  IonItem,
-  IonList,
-  IonNote,
-  IonSpinner,
-  IonTitle,
-  IonSegment,
-  IonSegmentButton,
-  IonToolbar,
-} from '@ionic/angular';
+import { IonBackButton } from '@ionic/angular/ion-back-button';
+import { IonButton } from '@ionic/angular/ion-button';
+import { IonButtons } from '@ionic/angular/ion-buttons';
+import { IonContent } from '@ionic/angular/ion-content';
+import { IonHeader } from '@ionic/angular/ion-header';
+import { IonInput } from '@ionic/angular/ion-input';
+import { IonItem } from '@ionic/angular/ion-item';
+import { IonList } from '@ionic/angular/ion-list';
+import { IonNote } from '@ionic/angular/ion-note';
+import { IonSpinner } from '@ionic/angular/ion-spinner';
+import { IonTitle } from '@ionic/angular/ion-title';
+import { IonSegment } from '@ionic/angular/ion-segment';
+import { IonSegmentButton } from '@ionic/angular/ion-segment-button';
+import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { firstValueFrom } from 'rxjs';
 
 import { apiErrorMessage } from '../core/api-error';
@@ -55,16 +53,18 @@ import { StatePanelComponent } from '../shared/state-panel.component';
       <main class="page-stack narrow">
         @if (loading()) {
           <p role="status"><ion-spinner name="crescent" /> Loading group…</p>
+        } @else if (loadFailure()) {
+          <app-state-panel panelId="group-load-failure" icon="cloud-offline-outline" title="Could not load group" [message]="loadFailure()!" actionLabel="Try again" (action)="retryLoad()" />
         } @else if (missing()) {
           <app-state-panel panelId="group-missing" icon="people-outline" title="Group not available" message="It does not exist or is not one of your groups." />
         } @else {
           <form class="form-card" [formGroup]="form" (ngSubmit)="save()">
             <ion-list lines="none">
               <ion-item>
-                <ion-input label="Group name" labelPlacement="stacked" formControlName="name" maxlength="120" [counter]="true" errorText="Enter a name of 1–120 characters." />
+                <ion-input fill="outline" required label="Group name" labelPlacement="stacked" formControlName="name" maxlength="120" [counter]="true" errorText="Enter a name of 1–120 characters." />
               </ion-item>
               <ion-item>
-                <ion-input label="Description (optional)" labelPlacement="stacked" formControlName="description" [counter]="true" maxlength="1000" />
+                <ion-input fill="outline" label="Description (optional)" labelPlacement="stacked" formControlName="description" [counter]="true" maxlength="1000" />
               </ion-item>
               @if (groupId) {
                 <ion-item>
@@ -78,12 +78,13 @@ import { StatePanelComponent } from '../shared/state-panel.component';
             @if (failure()) {
               <ion-note color="danger" role="alert">{{ failure() }}</ion-note>
             }
-            <ion-button type="submit" expand="block" size="large" [disabled]="saving()">{{ groupId ? 'Save changes' : 'Create group' }}</ion-button>
+            <ion-button type="submit" expand="block" size="large" [disabled]="saving()">{{ saving() ? 'Saving…' : groupId ? 'Save changes' : 'Create group' }}</ion-button>
           </form>
         }
       </main>
     </ion-content>
   `,
+  styles: `ion-button { min-height: 44px; }`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GroupFormPage {
@@ -93,6 +94,7 @@ export class GroupFormPage {
   protected readonly backHref = this.groupId ? `/operator/fleet/groups/${this.groupId}` : '/operator/fleet/groups';
   protected readonly loading = signal(this.groupId !== null);
   protected readonly missing = signal(false);
+  protected readonly loadFailure = signal<string | null>(null);
   protected readonly saving = signal(false);
   protected readonly failure = signal<string | null>(null);
   protected readonly form = new FormGroup({
@@ -111,14 +113,18 @@ export class GroupFormPage {
       this.missing.set(group === null);
       if (group) this.form.setValue({ name: group.name, description: group.description ?? '', status: group.status });
     } catch (error: unknown) {
-      this.failure.set(apiErrorMessage(error, 'This group could not be loaded.'));
+      this.loadFailure.set(apiErrorMessage(error, 'This group could not be loaded.'));
     } finally {
       this.loading.set(false);
     }
   }
 
+  protected retryLoad(): void {
+    if (this.groupId) { this.loading.set(true); this.loadFailure.set(null); void this.loadExisting(this.groupId); }
+  }
+
   protected async save(): Promise<void> {
-    if (this.form.invalid || this.saving()) {
+    if (this.loading() || this.loadFailure() || this.missing() || this.form.invalid || this.saving()) {
       this.form.markAllAsTouched();
       return;
     }

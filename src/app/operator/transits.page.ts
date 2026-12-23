@@ -1,6 +1,15 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { IonButton, IonContent, IonHeader, IonInput, IonItem, IonLabel, IonList, IonSpinner, IonTitle, IonToolbar } from '@ionic/angular';
+import { IonButton } from '@ionic/angular/ion-button';
+import { IonContent } from '@ionic/angular/ion-content';
+import { IonHeader } from '@ionic/angular/ion-header';
+import { IonSearchbar } from '@ionic/angular/ion-searchbar';
+import { IonItem } from '@ionic/angular/ion-item';
+import { IonLabel } from '@ionic/angular/ion-label';
+import { IonList } from '@ionic/angular/ion-list';
+import { IonSpinner } from '@ionic/angular/ion-spinner';
+import { IonTitle } from '@ionic/angular/ion-title';
+import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { firstValueFrom } from 'rxjs';
 
 import { apiErrorMessage } from '../core/api-error';
@@ -13,12 +22,12 @@ const PAGE_SIZE = 20;
 @Component({
   selector: 'app-transits-page',
   standalone: true,
-  imports: [RouterLink, IonButton, IonContent, IonHeader, IonInput, IonItem, IonLabel, IonList, IonSpinner, IonTitle, IonToolbar, StatePanelComponent],
+  imports: [RouterLink, IonButton, IonContent, IonHeader, IonSearchbar, IonItem, IonLabel, IonList, IonSpinner, IonTitle, IonToolbar, StatePanelComponent],
   template: `
     <ion-header>
       <ion-toolbar><ion-title>Official routes</ion-title></ion-toolbar>
       <ion-toolbar>
-        <ion-input class="search" type="search" aria-label="Search routes" placeholder="Search route code or name" [clearInput]="true" [debounce]="300" (ionInput)="search($any($event).detail.value ?? '')" />
+        <ion-searchbar class="search" aria-label="Search routes" placeholder="Search route code or name" [debounce]="300" (ionInput)="search($any($event).detail.value ?? '')" />
       </ion-toolbar>
     </ion-header>
     <ion-content class="page-content">
@@ -50,13 +59,15 @@ const PAGE_SIZE = 20;
     </ion-content>
   `,
   styles: `
-    .search { padding: 0 var(--vr-space-4); }
+    .search { padding-inline: var(--vr-space-3); }
     .swatch { border: 1px solid var(--vr-color-border); border-radius: 50%; height: 1.5rem; width: 1.5rem; }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TransitsPage {
   private readonly api = inject(FleetApiService);
+  private loadEpoch = 0;
+  private entered = false;
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly routes = signal<TransitRoute[]>([]);
@@ -67,23 +78,27 @@ export class TransitsPage {
     void this.load(1);
   }
 
+  ionViewWillEnter(): void { if (this.entered) void this.load(1); this.entered = true; }
+
   protected search(query: string): void {
-    this.query = query.trim();
+    this.query = query.trim().slice(0, 160);
     void this.load(1);
   }
 
   /** Server-side search and pagination (the only paginated Agent A collection). */
   protected async load(page: number): Promise<void> {
+    const epoch = ++this.loadEpoch;
     this.loading.set(true);
     this.error.set(null);
     try {
       const result = await firstValueFrom(this.api.listRoutes({ q: this.query || undefined, page, pageSize: PAGE_SIZE }));
-      this.routes.set(page === 1 ? result.routes : [...this.routes(), ...result.routes]);
+      if (epoch !== this.loadEpoch) return;
+      this.routes.set(page === 1 ? result.routes : [...new Map([...this.routes(), ...result.routes].map(r => [r.id, r])).values()]);
       this.pagination.set(result.pagination);
     } catch (error: unknown) {
-      this.error.set(apiErrorMessage(error, 'Official routes could not be loaded.'));
+      if (epoch === this.loadEpoch) this.error.set(apiErrorMessage(error, 'Official routes could not be loaded.'));
     } finally {
-      this.loading.set(false);
+      if (epoch === this.loadEpoch) this.loading.set(false);
     }
   }
 }
