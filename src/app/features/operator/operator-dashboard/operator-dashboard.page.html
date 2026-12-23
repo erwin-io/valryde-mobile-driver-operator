@@ -1,0 +1,77 @@
+
+    <ion-header class="ion-no-border"><ion-toolbar><ion-title>Fleet dashboard</ion-title></ion-toolbar></ion-header>
+    <ion-content class="page-content">
+      @if (foundationPreview()) {
+        <div class="foundation-notice"><ion-icon name="warning-outline" /> Foundation preview — no backend data is simulated.</div>
+      }
+      <main class="page-stack">
+        <section class="dashboard-intro">
+          <div><p class="eyebrow">FLEET OPERATIONS</p><h1>Overview</h1><p>Monitor and manage your fleet.</p></div>
+          <ion-button fill="outline" routerLink="/operator/fleet/jeepneys/new" [disabled]="foundationPreview()">Add jeepney</ion-button>
+        </section>
+
+        <section aria-labelledby="live-heading">
+          <div class="section-bar">
+            <h2 id="live-heading" class="section-heading">Tracking now</h2>
+            <ion-button fill="clear" [disabled]="foundationPreview() || live.status() === 'loading'" (click)="live.refresh()">
+              <ion-icon name="refresh-outline" slot="start" aria-hidden="true" /> Refresh
+            </ion-button>
+          </div>
+          @if (live.status() === 'loading') {
+            <p class="supporting-text" role="status"><ion-spinner name="crescent" /> Updating your fleet…</p>
+          } @else if (live.status() === 'expired') {
+            <p class="supporting-text" role="status">Snapshot expired. Refresh for current tracker status.</p>
+          } @else if (live.status() !== 'available') {
+            <p class="supporting-text" role="status">Live metrics appear once GPS tracking is connected. Unknown does not mean offline.</p>
+          }
+          <ion-card class="summary-card" aria-label="Current tracking metrics">
+            <ion-card-content class="summary-grid">
+              <div><span>Online</span><strong class="good">{{ live.summary()?.online ?? '—' }}</strong></div>
+              <div><span>Offline</span><strong>{{ live.summary()?.offline ?? '—' }}</strong></div>
+              <div><span>Unknown</span><strong>{{ live.summary()?.unknown ?? '—' }}</strong></div>
+              <div><span>Moving</span><strong>{{ live.summary()?.moving ?? '—' }}</strong></div>
+              <div><span>Stopped</span><strong>{{ live.summary()?.stopped ?? '—' }}</strong></div>
+              <div><span>Off route</span><strong class="attention">{{ live.summary()?.offRoute ?? '—' }}</strong></div>
+            </ion-card-content>
+          </ion-card>
+          @if (live.summary(); as metrics) {
+            <p class="supporting-text">Motion unknown: {{metrics.motionUnknown}} · Compliance unknown: {{metrics.complianceUnknown}}.</p>
+          }
+          <ion-list inset="true" aria-label="Tracking screens">
+            @for (item of trackingItems; track item.link) {
+              <ion-item [routerLink]="item.link" detail="true" [disabled]="foundationPreview()">
+                <ion-icon [name]="item.icon" slot="start" aria-hidden="true" />
+                <ion-label class="ion-text-wrap"><h3>{{ item.title }}</h3><p>{{ item.subtitle }}</p></ion-label>
+              </ion-item>
+            }
+          </ion-list>
+        </section>
+
+        <section aria-labelledby="fleet-overview-heading">
+          <h2 id="fleet-overview-heading" class="section-heading">Fleet overview</h2>
+          <div class="metric-grid">
+            <article><span>Jeepneys</span><strong>{{ counts()?.jeepneys ?? '—' }}</strong><small>{{ counts()?.active !== null && counts()?.active !== undefined ? counts()!.active + ' active' : 'Not loaded' }}</small></article>
+            <article><span>Awaiting approval</span><strong>{{ counts()?.pending ?? '—' }}</strong><small>Reviewed by VALRYDE Admin</small></article>
+            <article><span>Fleet groups</span><strong>{{ counts()?.groups ?? '—' }}</strong><small>{{ counts()?.groups !== null && counts()?.groups !== undefined ? 'Your groups' : 'Not loaded' }}</small></article>
+            <article><span>Drivers</span><strong>{{ counts()?.drivers ?? '—' }}</strong><small>{{ counts()?.drivers !== null && counts()?.drivers !== undefined ? 'Associated drivers' : 'Directory unavailable' }}</small></article>
+          </div>
+        </section>
+
+        @if (!counts()) {
+          <app-state-panel panelId="operator-empty-fleet" icon="bus-outline" title="Fleet summary unavailable"
+            [message]="foundationPreview() ? 'Preview only: no backend data is loaded.' : 'Your fleet counts could not be loaded. Open Fleet to try again.'" />
+        }
+
+        <section aria-labelledby="management-heading">
+          <h2 id="management-heading" class="section-heading">Manage operations</h2>
+          <ion-list inset="true">
+            @for (item of managementItems; track item.title) {
+              <ion-item [routerLink]="item.link" detail="true" [disabled]="foundationPreview()">
+                <ion-icon [name]="item.icon" slot="start" aria-hidden="true" />
+                <ion-label class="ion-text-wrap"><h3>{{ item.title }}</h3><p>{{ item.subtitle }}</p></ion-label>
+              </ion-item>
+            }
+          </ion-list>
+        </section>
+      </main>
+    </ion-content>

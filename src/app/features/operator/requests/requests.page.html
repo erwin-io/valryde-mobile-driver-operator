@@ -1,0 +1,96 @@
+
+    <ion-header><ion-toolbar><ion-title>Requests</ion-title></ion-toolbar></ion-header>
+    <ion-content class="page-content">
+      <main class="page-stack">
+        @if (loading()) {
+          <p role="status"><ion-spinner name="crescent" /> Loading requests…</p>
+        } @else if (error()) {
+          <app-state-panel panelId="requests-error" icon="cloud-offline-outline" title="Requests unavailable" [message]="error()!" actionLabel="Try again" (action)="load()" />
+        } @else {
+          <section aria-labelledby="applications-heading">
+            <h2 id="applications-heading" class="section-heading">Vehicle applications</h2>
+            @if (applications().length === 0) {
+              <p class="supporting-text">No applications yet. Submit one from a jeepney's page.</p>
+            } @else {
+              <ion-list inset="true">
+                @for (a of applications(); track a.id) {
+                  <ion-item [routerLink]="['/operator/fleet/jeepneys', a.jeepneyId]" detail="true">
+                    <ion-label><h2>{{ plate(a.jeepneyId) }}</h2><p>Submitted {{ a.createdAt.slice(0, 10) }}</p></ion-label>
+                    <app-status-pill slot="end" [tone]="tone(a.status)">{{ label(a.status) }}</app-status-pill>
+                  </ion-item>
+                }
+              </ion-list>
+            }
+          </section>
+
+          <section aria-labelledby="gps-requests-heading">
+            <h2 id="gps-requests-heading" class="section-heading">GPS installation requests</h2>
+            @if (gpsRequests().length === 0) {
+              <p class="supporting-text">No GPS installation requests. They can be made once a jeepney is approved.</p>
+            } @else {
+              <ion-list inset="true">
+                @for (r of gpsRequests(); track r.id) {
+                  <ion-item [routerLink]="['/operator/fleet/jeepneys', r.jeepneyId]" detail="true">
+                    <ion-label><h2>{{ plate(r.jeepneyId) }}</h2><p>Verification: {{ label(r.verificationStatus) }}</p></ion-label>
+                    <app-status-pill slot="end" [tone]="tone(r.status)">{{ label(r.status) }}</app-status-pill>
+                  </ion-item>
+                }
+              </ion-list>
+            }
+          </section>
+
+          <section aria-labelledby="route-change-heading">
+            <h2 id="route-change-heading" class="section-heading">Route change requests</h2>
+            @if (routeLoading()) { <p role="status"><ion-spinner name="crescent" /> Loading route requests…</p> }
+            @else if (routeError()) {
+              <app-state-panel panelId="route-change-gated" icon="lock-closed-outline" title="Route requests unavailable" [message]="routeError()!" actionLabel="Try again" (action)="loadRouteChanges()" />
+            } @else {
+              <ion-button expand="block" (click)="openEditor()">New route request</ion-button>
+              @if (routeRequests().length === 0) { <p class="supporting-text">No route requests yet.</p> }
+              <ion-list inset="true">
+                @for (r of routeRequests(); track r.id) {
+                  <ion-item><ion-label class="ion-text-wrap"><h2>{{ r.title }}</h2><p>{{ r.requestType === 'ADD_ROUTE' ? 'New route' : 'Change route' }} · {{ r.createdAt.slice(0,10) }}</p><p>{{ r.description }}</p>@if(r.reviewNotes){<p>Admin: {{ r.reviewNotes }}</p>}</ion-label><app-status-pill slot="end" [tone]="routeTone(r.status)">{{ routeLabel(r.status) }}</app-status-pill></ion-item>
+                  @if (r.status === 'PENDING') { <ion-item><ion-button fill="clear" color="danger" [disabled]="saving()" (click)="withdrawing.set(r)">Withdraw request</ion-button></ion-item> }
+                }
+              </ion-list>
+              @if (routePage() < routePages()) { <ion-button expand="block" fill="outline" (click)="loadRouteChanges(routePage()+1)">Load more</ion-button> }
+            }
+            @if (submitError() && !editorOpen()) { <ion-note color="danger" role="alert">{{ submitError() }}</ion-note> }
+            <ion-modal [isOpen]="editorOpen()" [canDismiss]="!saving()" (didDismiss)="editorOpen.set(false)">
+              <ng-template>
+                <ion-header><ion-toolbar><ion-title>Route request</ion-title><ion-buttons slot="end"><ion-button [disabled]="saving()" (click)="editorOpen.set(false)">Close</ion-button></ion-buttons></ion-toolbar></ion-header>
+                <ion-content><main class="page-stack"><p class="supporting-text">VALRYDE Admin reviews proposals. Submitting a request does not change any official routes.</p>
+                  <form class="form-card" [formGroup]="form" (ngSubmit)="submitRouteChange()">
+                    <ion-select label="Request type" labelPlacement="stacked" fill="outline" formControlName="requestType" (ionChange)="resetTarget()">
+                      <ion-select-option value="ADD_ROUTE">New route</ion-select-option><ion-select-option value="CHANGE_ROUTE">Change an existing route</ion-select-option>
+                    </ion-select>
+                    @if (form.controls.requestType.value === 'CHANGE_ROUTE') {
+                      @if (officialLoading()) { <p role="status"><ion-spinner name="crescent" /> Loading official routes…</p> }
+                      @else if (officialError()) { <ion-note color="danger">{{ officialError() }}</ion-note> }
+                      @else {
+                        <ion-select label="Official route *" labelPlacement="stacked" fill="outline" formControlName="targetRouteId" (ionChange)="form.controls.targetDirectionId.reset()">
+                          @for (r of officialRoutes(); track r.id) { <ion-select-option [value]="r.id">{{ r.routeCode }} · {{ r.publicName }}</ion-select-option> }
+                        </ion-select>
+                        @if (form.controls.targetRouteId.value) {
+                          <ion-select label="Direction (optional)" labelPlacement="stacked" fill="outline" formControlName="targetDirectionId">
+                            <ion-select-option value="">Whole route</ion-select-option>
+                            @for (d of targetDirections(); track d.id) { <ion-select-option [value]="d.id">{{ d.originName }} → {{ d.destinationName }}</ion-select-option> }
+                          </ion-select>
+                        }
+                      }
+                    }
+                    <ion-input fill="outline" label="Title *" labelPlacement="stacked" maxlength="160" formControlName="title" />
+                    @if (form.controls.title.touched && form.controls.title.invalid) { <ion-note color="danger">Enter 3–160 characters.</ion-note> }
+                    <ion-textarea fill="outline" label="What should change and why? *" labelPlacement="stacked" rows="5" maxlength="4000" formControlName="description" />
+                    @if (form.controls.description.touched && form.controls.description.invalid) { <ion-note color="danger">Enter 10–4000 characters.</ion-note> }
+                    @if (submitError()) { <ion-note color="danger" role="alert">{{ submitError() }}</ion-note> }
+                    <ion-button expand="block" type="submit" [disabled]="saving()">{{ saving() ? 'Submitting…' : 'Send for review' }}</ion-button>
+                  </form>
+                </main></ion-content>
+              </ng-template>
+            </ion-modal>
+            <ion-alert [isOpen]="withdrawing() !== null" header="Withdraw request?" message="The request will no longer be pending review." [buttons]="withdrawButtons" (didDismiss)="withdrawing.set(null)" />
+          </section>
+        }
+      </main>
+    </ion-content>

@@ -1,0 +1,41 @@
+
+    <ion-header>
+      <ion-toolbar>
+        <ion-buttons slot="start"><ion-back-button [defaultHref]="backHref" /></ion-buttons>
+        <ion-title>{{ groupId ? 'Edit group' : 'Create group' }}</ion-title>
+      </ion-toolbar>
+    </ion-header>
+    <ion-content class="page-content">
+      <main class="page-stack narrow">
+        @if (loading()) {
+          <p role="status"><ion-spinner name="crescent" /> Loading group…</p>
+        } @else if (loadFailure()) {
+          <app-state-panel panelId="group-load-failure" icon="cloud-offline-outline" title="Could not load group" [message]="loadFailure()!" actionLabel="Try again" (action)="retryLoad()" />
+        } @else if (missing()) {
+          <app-state-panel panelId="group-missing" icon="people-outline" title="Group not available" message="It does not exist or is not one of your groups." />
+        } @else {
+          <form class="form-card" [formGroup]="form" (ngSubmit)="save()">
+            <ion-list lines="none">
+              <ion-item>
+                <ion-input fill="outline" required label="Group name" labelPlacement="stacked" formControlName="name" maxlength="120" [counter]="true" errorText="Enter a name of 1–120 characters." />
+              </ion-item>
+              <ion-item>
+                <ion-input fill="outline" label="Description (optional)" labelPlacement="stacked" formControlName="description" [counter]="true" maxlength="1000" />
+              </ion-item>
+              @if (groupId) {
+                <ion-item>
+                  <ion-segment formControlName="status" aria-label="Group status">
+                    <ion-segment-button value="ACTIVE">Active</ion-segment-button>
+                    <ion-segment-button value="INACTIVE">Inactive</ion-segment-button>
+                  </ion-segment>
+                </ion-item>
+              }
+            </ion-list>
+            @if (failure()) {
+              <ion-note color="danger" role="alert">{{ failure() }}</ion-note>
+            }
+            <ion-button type="submit" expand="block" size="large" [disabled]="saving()">{{ saving() ? 'Saving…' : groupId ? 'Save changes' : 'Create group' }}</ion-button>
+          </form>
+        }
+      </main>
+    </ion-content>

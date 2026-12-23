@@ -1,0 +1,15 @@
+
+    <div class="map-frame">
+      <div #mapContainer class="map" role="img" [attr.aria-label]="'Official route map from ' + originName() + ' to ' + destinationName()"></div>
+      <ion-button class="recenter" size="small" fill="solid" aria-label="Recenter route map" (click)="recenter()">
+        <ion-icon name="locate-outline" slot="start" aria-hidden="true" /> Recenter
+      </ion-button>
+      @if (hasOwn()) { <ion-button class="follow" size="small" fill="solid" (click)="follow()">Follow jeepney</ion-button> }
+      @if (failed() || basemapUnavailable()) { <ion-button class="retry" size="small" (click)="retry()">Retry map</ion-button> }
+    </div>
+    @if (basemapUnavailable() && !failed()) {
+      <p class="map-error" role="status">Road background unavailable. Showing official route geometry and fresh tracker positions only.</p>
+    }
+    @if (failed()) {
+      <p class="map-error" role="status">The route map could not be displayed. The official route details remain available above.</p>
+    }

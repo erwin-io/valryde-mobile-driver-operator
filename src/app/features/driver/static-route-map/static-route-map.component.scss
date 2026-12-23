@@ -1,0 +1,11 @@
+
+    .map-frame { background: #eef2f4; border: 1px solid var(--vr-color-border); border-radius: var(--vr-radius-md); min-height: 15rem; overflow: hidden; position: relative; }
+    .map { height: clamp(15rem, 48dvh, 29rem); overflow: hidden; position: relative; width: 100%; }
+    :host ::ng-deep .maplibregl-canvas-container { height: 100%; }
+    :host ::ng-deep .maplibregl-canvas { left: 0; position: absolute; top: 0; }
+    .recenter { position: absolute; right: var(--vr-space-2); top: var(--vr-space-2); z-index: 2; }
+    .follow { position: absolute; left: 0.5rem; top: 0.5rem; z-index: 2; }
+    .retry { position: absolute; left: 0.5rem; bottom: 0.5rem; z-index: 2; }
+    .recenter, .follow, .retry { min-height: 44px; }
+    @media (max-width: 360px) { .follow { left: auto; right: var(--vr-space-2); top: calc(var(--vr-space-2) + 48px); } }
+    .map-error { color: var(--vr-color-danger-text); font-size: 0.875rem; margin: var(--vr-space-2) 0 0; }

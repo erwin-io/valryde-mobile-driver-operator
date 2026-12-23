@@ -1,0 +1,27 @@
+
+    <ion-header><ion-toolbar><ion-title>Fleet</ion-title></ion-toolbar></ion-header>
+    <ion-content class="page-content">
+      <main class="page-stack">
+        <ion-list inset="true">
+          <ion-item routerLink="/operator/fleet/jeepneys" detail="true">
+            <ion-icon name="bus-outline" slot="start" aria-hidden="true" />
+            <ion-label><h2>My jeepneys</h2><p>Vehicles, approval and routes</p></ion-label>
+            <ion-note slot="end">{{ jeepneyCount() ?? '—' }}</ion-note>
+          </ion-item>
+          <ion-item routerLink="/operator/fleet/groups" detail="true">
+            <ion-icon name="people-outline" slot="start" aria-hidden="true" />
+            <ion-label><h2>Fleet groups</h2><p>Organize jeepneys and drivers</p></ion-label>
+            <ion-note slot="end">{{ groupCount() ?? '—' }}</ion-note>
+          </ion-item>
+          <ion-item routerLink="/operator/fleet/drivers" detail="true">
+            <ion-icon name="person-outline" slot="start" aria-hidden="true" />
+            <ion-label class="ion-text-wrap"><h2>Drivers</h2><p>Directory and vehicle assignments</p></ion-label>
+            <ion-note slot="end">{{ driverCount() ?? '—' }}</ion-note>
+          </ion-item>
+          <ion-item routerLink="/operator/fleet/live" detail="true">
+            <ion-icon name="map-outline" slot="start" aria-hidden="true" />
+            <ion-label class="ion-text-wrap"><h2>Live fleet map</h2><p>Track permitted jeepneys in real time</p></ion-label>
+          </ion-item>
+        </ion-list>
+      </main>
+    </ion-content>

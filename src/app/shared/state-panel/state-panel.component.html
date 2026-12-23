@@ -1,0 +1,13 @@
+
+    <section class="state-panel" [attr.aria-labelledby]="panelId() + '-title'">
+      <ion-icon [name]="icon()" aria-hidden="true" />
+      <div>
+        <h2 [id]="panelId() + '-title'">{{ title() }}</h2>
+        <p>{{ message() }}</p>
+      </div>
+      @if (actionLabel()) {
+        <ion-button fill="outline" size="small" (click)="action.emit()">
+          {{ actionLabel() }}
+        </ion-button>
+      }
+    </section>

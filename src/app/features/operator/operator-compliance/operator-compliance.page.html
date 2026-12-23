@@ -1,0 +1,57 @@
+
+    <ion-header><ion-toolbar>
+      <ion-buttons slot="start"><ion-back-button defaultHref="/operator/dashboard" /></ion-buttons>
+      <ion-title>Route compliance</ion-title>
+    </ion-toolbar></ion-header>
+    <ion-content class="page-content">
+      <main class="page-stack">
+        <section>
+          <div class="section-bar"><h1>Current status</h1>
+            <ion-button fill="outline" [disabled]="live.status() === 'loading'" (click)="live.refresh()">Refresh</ion-button>
+          </div>
+          <p class="supporting-text">Only current status for your permitted fleet. This is not event history.</p>
+          @if (live.view(); as view) {
+            <p class="supporting-text">Snapshot: {{view.snapshotAt | date:'MMM d, h:mm:ss a' }}</p>
+          }
+        </section>
+        @if (live.status() === 'loading') {
+          <p role="status"><ion-spinner name="crescent" /> Checking your fleet…</p>
+        } @else if (live.status() === 'forbidden' || live.status() === 'unavailable') {
+          <app-state-panel panelId="compliance-unavailable" icon="cloud-offline-outline" title="Compliance unavailable" message="The current operator snapshot could not be loaded. This does not mean your fleet is on route." actionLabel="Try again" (action)="live.refresh()" />
+        } @else if (live.view()) {
+          @if (live.status() === 'expired') {
+            <p class="attention" role="status">Snapshot expired. Refresh to review current deviations.</p>
+          }
+          <div class="status-grid" aria-label="Route compliance counters">
+            <article><strong>{{live.summary()?.offRoute ?? '—'}}</strong><span>Off route</span></article>
+            <article><strong>{{live.summary()?.onRoute ?? '—'}}</strong><span>On route</span></article>
+            <article><strong>{{live.summary()?.complianceUnknown ?? '—'}}</strong><span>Unknown</span></article>
+          </div>
+          <ion-segment aria-label="Filter compliance" [value]="filter()" (ionChange)="changeFilter($event.detail.value)">
+            <ion-segment-button value="OFF_ROUTE"><ion-label>Off route</ion-label></ion-segment-button>
+            <ion-segment-button value="ON_ROUTE"><ion-label>On route</ion-label></ion-segment-button>
+            <ion-segment-button value="UNKNOWN"><ion-label>Unknown</ion-label></ion-segment-button>
+          </ion-segment>
+          @if (filtered().length) {
+            <ion-list inset="true">
+              @for (vehicle of filtered(); track vehicle.jeepneyId) {
+                <ion-item [routerLink]="['/operator/fleet/jeepneys', vehicle.jeepneyId]" detail="true">
+                  <ion-label class="ion-text-wrap">
+                    <h2>{{vehicle.plateNo ?? 'Jeepney'}}</h2>
+                    <p>{{vehicle.routeCompliance === 'UNKNOWN' ? 'No current compliance observation' : (vehicle.position?.fixTime | date:'MMM d, h:mm:ss a')}}</p>
+                  </ion-label>
+                  <app-status-pill slot="end" [tone]="vehicle.routeCompliance === 'OFF_ROUTE' ? 'warning' : vehicle.routeCompliance === 'ON_ROUTE' ? 'success' : 'unknown'">
+                    {{vehicle.routeCompliance === 'OFF_ROUTE' ? 'Off route' : vehicle.routeCompliance === 'ON_ROUTE' ? 'On route' : 'Unknown'}}
+                  </app-status-pill>
+                </ion-item>
+              }
+            </ion-list>
+          } @else {
+            <app-state-panel panelId="compliance-empty" icon="map-outline" [title]="filter() === 'OFF_ROUTE' ? 'No current deviations reported' : 'No vehicles in this status'"
+              [message]="filter() === 'OFF_ROUTE' && (live.summary()?.complianceUnknown ?? 0) > 0
+                ? 'Some vehicles have unknown compliance. An empty deviation list does not certify their route status.'
+                : 'No matching vehicles in the selected snapshot.'" />
+          }
+        }
+      </main>
+    </ion-content>

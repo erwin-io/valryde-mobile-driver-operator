@@ -34,6 +34,20 @@ The frontend foundation and D1–D7 are merged, including the Driver authorized-
 
 Versions are pinned exactly in `package.json` and locked by `package-lock.json`.
 
+## Application source structure
+
+`src/app/` follows the project’s standalone Angular/Ionic component convention:
+
+- `core/`: session, authorization, API, token and realtime services/types.
+- `features/auth/`, `features/account/`: authentication and shared account workflows.
+- `features/driver/`, `features/operator/`: role-specific screens, shells and supporting code.
+- `features/foundation/`: development-only foundation preview.
+- `shared/`: reusable UI components, presentation helpers and shared styles.
+
+Each production page/component has its own directory with a TypeScript controller and matching external HTML template. Styles specific to one component live beside it as SCSS; identical authentication form and role-tab styles are shared in `shared/styles/` and retain Angular component scoping. Components that require no independent styles do not need empty SCSS files. The root app component keeps its template and stylesheet at the app root. Component tests stay colocated; multi-page feature tests remain at the feature level.
+
+Run `npm run test:structure` to validate these conventions. The same check is included in `npm run check` and CI.
+
 ## Architecture boundaries
 
 - One application, with strict role-adaptive navigation and backend-authoritative RBAC.

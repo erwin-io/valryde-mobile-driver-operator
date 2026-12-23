@@ -1,0 +1,12 @@
+
+    .section-bar{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+    h1{font-size:1.35rem;font-weight:750;margin:0}
+    ion-button{min-height:44px;text-transform:none}
+    ion-spinner{height:1rem;width:1rem;vertical-align:middle}
+    ion-list{margin:0;border:1px solid var(--vr-color-border);border-radius:var(--vr-radius-md);overflow:hidden}
+    ion-item{--min-height:60px}
+    .member-list{margin-top:.75rem}.note{margin:0}
+    .swatch{width:1.1rem;height:1.1rem;border-radius:50%;border:1px solid var(--vr-color-border);flex-shrink:0}
+    .live-note{font-size:.85rem;margin:0;color:var(--vr-color-text-muted)}
+    ion-modal section{gap:.5rem}
+    ion-modal section p,ion-modal section h2{margin:0}

@@ -1,0 +1,22 @@
+
+    <ion-header class="ion-no-border"><ion-toolbar><ion-title>My group</ion-title></ion-toolbar></ion-header>
+    <ion-content class="page-content"><main class="page-stack">
+      <h1>Group tracking</h1>
+      @if (loading() || live.groupsLoading()) { <p role="status"><ion-spinner name="crescent"/> Loading group…</p> }
+      @if (failed() || live.groupError()) { <p role="status">Group tracking is unavailable or access has changed.</p><ion-button (click)="load()">Try again</ion-button> }
+      @else if (!loading() && !live.groupsLoading() && !live.groups().length) { <p>No verified active group membership is available.</p> }
+      @if (live.groups().length) {
+        <ion-item><ion-select label="Fleet group" [value]="live.groupId()" (ionChange)="live.chooseGroup($event.detail.value)">
+          @for (g of live.groups(); track g.id) { <ion-select-option [value]="g.id">{{ g.name }}</ion-select-option> }
+        </ion-select></ion-item>
+        <p>{{ live.groupPoints().length }} vehicles with fresh GPS positions</p>
+        <app-static-route-map [coordinates]="[]" routeColor="#147D75" originName="Fleet group" destinationName="Live vehicles" [vehicles]="mapVehicles()"/>
+        @if (live.group()?.status !== 'available') { <p role="status">Live location unavailable. Membership details remain below.</p> }
+        <ion-list>
+          @for (m of live.members(); track m.memberType === 'JEEPNEY' ? m.jeepneyId : m.driverId) {
+            @if (m.memberType === 'DRIVER') { <ion-item><ion-label>{{m.displayName}}<p>Driver • {{m.status}}</p></ion-label></ion-item> }
+            @else { <ion-item><span slot="start" class="swatch" [style.background]="m.colorHex"></span><ion-label>{{m.plateNo}}<p>{{m.status}} • {{fresh(m.jeepneyId) ? 'Fresh GPS' : 'No fresh GPS'}}</p></ion-label></ion-item> }
+          }
+        </ion-list>
+      }
+    </main></ion-content>

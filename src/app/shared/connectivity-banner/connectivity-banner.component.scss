@@ -1,0 +1,15 @@
+
+    .offline-banner {
+      align-items: center;
+      background: var(--vr-color-warning-soft);
+      color: var(--vr-color-warning);
+      display: flex;
+      font-size: 0.875rem;
+      font-weight: 650;
+      gap: var(--vr-space-2);
+      justify-content: center;
+      min-height: 2.5rem;
+      padding: var(--vr-space-2) var(--vr-space-4);
+      position: relative;
+      z-index: 1000;
+    }

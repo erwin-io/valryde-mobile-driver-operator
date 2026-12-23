@@ -1,0 +1,48 @@
+
+    <ion-header>
+      <ion-toolbar>
+        <ion-buttons slot="start"><ion-back-button defaultHref="/operator/fleet" /></ion-buttons>
+        <ion-title>Fleet groups</ion-title>
+        <ion-buttons slot="end"><ion-button routerLink="/operator/fleet/groups/new">Add</ion-button></ion-buttons>
+      </ion-toolbar>
+    </ion-header>
+    <ion-content class="page-content">
+      <main class="page-stack">
+        @switch (state()) {
+          @case ('loading') {
+            <ion-list inset="true" aria-busy="true" aria-label="Loading groups">
+              @for (row of [1, 2]; track row) {
+                <ion-item><ion-label><ion-skeleton-text [animated]="true" style="width: 50%" /></ion-label></ion-item>
+              }
+            </ion-list>
+          }
+          @case ('error') {
+            <app-state-panel panelId="groups-error" icon="cloud-offline-outline" title="Groups unavailable" [message]="error()" actionLabel="Try again" (action)="load()" />
+          }
+          @default {
+            @if (groups().length === 0) {
+              <app-state-panel
+                panelId="groups-empty"
+                icon="people-outline"
+                title="No groups yet"
+                message="Groups organize your jeepneys and drivers, for example by route or shift."
+                actionLabel="Create group"
+                (action)="add()"
+              />
+            } @else {
+              <ion-list inset="true">
+                @for (group of groups(); track group.id) {
+                  <ion-item [routerLink]="['/operator/fleet/groups', group.id]" detail="true">
+                    <ion-label>
+                      <h2>{{ group.name }}</h2>
+                      @if (group.description) { <p>{{ group.description }}</p> }
+                    </ion-label>
+                    <app-status-pill slot="end" [tone]="tone(group.status)">{{ label(group.status) }}</app-status-pill>
+                  </ion-item>
+                }
+              </ion-list>
+            }
+          }
+        }
+      </main>
+    </ion-content>

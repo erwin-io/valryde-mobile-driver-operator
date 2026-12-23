@@ -1,0 +1,17 @@
+
+    h1 { font-size: 1.5rem; margin: 0; }
+    .eyebrow { color: var(--vr-color-text-muted); font-size: 0.75rem; font-weight: 800; letter-spacing: 0.1em; margin: 0 0 var(--vr-space-1); }
+    ion-list { border: 1px solid var(--vr-color-border); margin: var(--vr-space-3) 0 0; }
+    .swatch { border: 1px solid var(--vr-color-border); border-radius: 50%; height: 1.5rem; width: 1.5rem; }
+    .tracking-status { background: var(--vr-color-surface); border-radius: var(--vr-radius-md); padding: 0.75rem; border: 1px solid var(--vr-color-border); } .tracking-status p { margin: 0.3rem 0; font-size: 0.875rem; }
+    .vehicle-summary, .route-card { background: var(--vr-color-surface); border: 1px solid var(--vr-color-border); border-radius: var(--vr-radius-md); padding: var(--vr-space-4); }
+    .vehicle-summary { align-items: center; display: flex; justify-content: space-between; padding: 0.65rem; }
+    .vehicle-summary h2, .vehicle-summary p:last-child { margin: 0; }
+    .vehicle-summary p:last-child { color: var(--vr-color-text-muted); font-size: 0.8125rem; }
+    .route-title { align-items: center; display: flex; gap: var(--vr-space-3); }
+    .route-title p, .route-title h2 { margin: 0; }
+    .route-line { border-radius: 999px; height: 3rem; width: 0.5rem; }
+    dl { display: grid; gap: var(--vr-space-3); margin: var(--vr-space-4) 0; }
+    dl div { border-top: 1px solid var(--vr-color-border); padding-top: var(--vr-space-2); }
+    dt { color: var(--vr-color-text-muted); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; }
+    dd { margin: var(--vr-space-1) 0 0; }

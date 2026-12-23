@@ -1,0 +1,95 @@
+
+    <ion-header class="ion-no-border">
+      <ion-toolbar>
+        <ion-title>Valryde Operator</ion-title>
+      </ion-toolbar>
+    </ion-header>
+
+    <ion-content class="auth-content">
+      <main class="auth-shell">
+        <section class="auth-intro" aria-labelledby="sign-in-heading">
+          <div class="brand-mark"><ion-icon name="bus-outline" aria-hidden="true" /></div>
+          <p class="eyebrow">DRIVER &amp; FLEET OPERATIONS</p>
+          <h1 id="sign-in-heading">Welcome back</h1>
+          <p>Sign in to manage your routes, vehicles and fleet.</p>
+        </section>
+
+        <form class="auth-form" [formGroup]="form" [attr.aria-busy]="submitting()" (ngSubmit)="submit()" novalidate>
+
+              <ion-input
+                fill="outline" mode="md" [readonly]="submitting()" label="Email address or username"
+                labelPlacement="stacked"
+                type="text"
+                autocomplete="username"
+                inputmode="email" autocapitalize="off" [spellcheck]="false" enterkeyhint="next"
+                formControlName="email"
+                errorText="Email address or username is required."
+              />
+
+              <ion-input
+                fill="outline" mode="md" [readonly]="submitting()" label="Password"
+                labelPlacement="stacked"
+                type="password"
+                autocomplete="current-password" [clearOnEdit]="false" enterkeyhint="done"
+                formControlName="password"
+                errorText="Password is required."
+              ><ion-input-password-toggle slot="end" /></ion-input>
+
+
+          @if (notice && !errorMessage()) {
+            <ion-note class="form-error" color="success" role="status">{{ notice }}</ion-note>
+          }
+          @if (session.resumable() && !errorMessage()) {
+            <ion-note class="form-error" color="warning" role="status">
+              VALRYDE couldn't be reached to resume your session.
+              <ion-button fill="clear" size="small" [disabled]="submitting()" (click)="resume()">Try again</ion-button>
+            </ion-note>
+          }
+          @if (session.expired() && !errorMessage()) {
+            <ion-note class="form-error" color="warning" role="status">Your session ended. Sign in again to continue.</ion-note>
+          }
+          @if (errorMessage()) {
+            <ion-note class="form-error" color="danger" role="alert">{{ errorMessage() }}</ion-note>
+            @if (needsVerification()) {
+              <ion-button fill="outline" size="small" routerLink="/auth/verify-email" [state]="{ email: form.controls.email.value }">
+                Verify email
+              </ion-button>
+            }
+          }
+
+          <ion-button type="submit" expand="block" size="large" [disabled]="submitting()">
+            @if (submitting() && !googleBusy()) { <ion-spinner name="crescent" aria-hidden="true" /> Signing in... } @else { Sign in }
+          </ion-button>
+          @if (google.available) {
+            <div class="google-role">
+              <p class="supporting-text">New Google accounts use the selected role; existing account permissions remain unchanged.</p>
+              <ion-segment aria-label="Google account role" [value]="googleRole()" [disabled]="submitting()" (ionChange)="chooseGoogleRole($event.detail.value)">
+                <ion-segment-button value="DRIVER">Driver</ion-segment-button>
+                <ion-segment-button value="OPERATOR">Operator</ion-segment-button>
+              </ion-segment>
+              <app-google-sign-in-button [disabled]="submitting() || !googleRole()" [loading]="googleBusy()" (selected)="continueWithGoogle()" />
+            </div>
+          }
+          <ion-button type="button" fill="clear" expand="block" [disabled]="submitting()" routerLink="/auth/forgot-password">Forgot password?</ion-button>
+          <ion-button type="button" fill="clear" expand="block" routerLink="/auth/register">
+            Create a Driver or Operator account
+          </ion-button>
+        </form>
+
+        <div class="security-note">
+          <ion-icon name="shield-checkmark-outline" aria-hidden="true" />
+          <span>Your workspace is protected by your account permissions.</span>
+        </div>
+
+        @if (previewEnabled) {
+          <section class="preview-tools" aria-label="Foundation preview">
+            <strong>Foundation preview</strong>
+            <p>No backend data or authorization is simulated.</p>
+            <div>
+              <ion-button fill="outline" size="small" routerLink="/foundation/driver">Driver home</ion-button>
+              <ion-button fill="outline" size="small" routerLink="/foundation/operator">Operator home</ion-button>
+            </div>
+          </section>
+        }
+      </main>
+    </ion-content>

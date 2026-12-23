@@ -1,0 +1,17 @@
+
+    .status-pill {
+      align-items: center;
+      background: var(--vr-color-surface-subtle);
+      border-radius: 999px;
+      color: var(--vr-color-unknown);
+      display: inline-flex;
+      font-size: 0.75rem;
+      font-weight: 700;
+      min-height: 1.75rem;
+      padding: 0 var(--vr-space-3);
+    }
+
+    [data-tone='success'] { background: var(--vr-color-success-soft); color: var(--vr-color-success); }
+    [data-tone='warning'] { background: var(--vr-color-warning-soft); color: var(--vr-color-warning); }
+    [data-tone='danger'] { background: var(--vr-color-danger-soft); color: var(--vr-color-danger); }
+    [data-tone='info'] { background: var(--vr-color-info-soft); color: var(--vr-color-info-text); }

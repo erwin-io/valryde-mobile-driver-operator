@@ -1,0 +1,47 @@
+
+    <ion-header>
+      <ion-toolbar>
+        <ion-buttons slot="start"><ion-back-button defaultHref="/operator/transits" /></ion-buttons>
+        <ion-title>{{ route()?.routeCode ?? 'Route' }}</ion-title>
+      </ion-toolbar>
+    </ion-header>
+    <ion-content class="page-content">
+      <main class="page-stack">
+        @if (loading()) {
+          <p role="status"><ion-spinner name="crescent" /> Loading route…</p>
+        } @else if (error()) {
+          <app-state-panel panelId="transit-error" icon="map-outline" title="Route unavailable" [message]="error()!" />
+        } @else if (route(); as r) {
+          <h1>{{ r.publicName }}</h1>
+          @if (r.description) { <p class="supporting-text">{{ r.description }}</p> }
+          @if (notice()) {
+            <ion-note [color]="noticeIsError() ? 'danger' : 'success'" role="status">{{ notice() }}</ion-note>
+          }
+          <h2 class="section-heading">Directions</h2>
+          <ion-list inset="true">
+            @for (d of r.directions; track d.id) {
+              <ion-item>
+                <ion-label class="ion-text-wrap">
+                  <h2>{{ d.originName }} → {{ d.destinationName }}</h2>
+                  <p>{{ d.directionLabel }} · corridor {{ d.corridorM }} m</p>
+                </ion-label>
+                <ion-button slot="end" fill="outline" size="small" [disabled]="assigning() || options().length === 0" (click)="choose(d)">Assign</ion-button>
+              </ion-item>
+            }
+          </ion-list>
+          @if (options().length === 0) {
+            <p class="supporting-text">No approved, active jeepney or active group is available.</p>
+          }
+          <p class="supporting-text">Only approved, active jeepneys or active fleet groups can receive an assignment.</p>
+        }
+        <ion-alert
+          [isOpen]="picking() !== null"
+          header="Assign to"
+          [subHeader]="picking() ? picking()!.originName + ' → ' + picking()!.destinationName : ''"
+          message="This replaces the target's current route assignment."
+          [inputs]="alertInputs()"
+          [buttons]="alertButtons"
+          (didDismiss)="picking.set(null)"
+        />
+      </main>
+    </ion-content>

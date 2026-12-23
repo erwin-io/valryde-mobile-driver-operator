@@ -1,0 +1,50 @@
+
+    <ion-header><ion-toolbar>
+      <ion-buttons slot="start"><ion-back-button defaultHref="/operator/dashboard" /></ion-buttons>
+      <ion-title>Transit summaries</ion-title>
+    </ion-toolbar></ion-header>
+    <ion-content class="page-content">
+      <main class="page-stack">
+        <section><div class="section-bar"><h1>Fleet activity</h1>
+          <ion-button fill="outline" [disabled]="live.status() === 'loading'" (click)="refresh()">Refresh</ion-button>
+        </div><p class="supporting-text">Your assigned routes and groups, with current tracker and compliance counts.</p>
+        @if (live.view(); as view) { <p class="supporting-text">Snapshot: {{view.snapshotAt | date:'MMM d, h:mm:ss a' }}</p> }</section>
+        <ion-segment aria-label="Summary grouping" [value]="kind()" (ionChange)="changeKind($event.detail.value)">
+          <ion-segment-button value="direction"><ion-label>By route direction</ion-label></ion-segment-button>
+          <ion-segment-button value="group"><ion-label>By fleet group</ion-label></ion-segment-button>
+        </ion-segment>
+        @if (kind() === 'group') { <p class="supporting-text note">One vehicle may belong to multiple groups. Group counts are not additive.</p> }
+        @if (live.status() === 'loading') {
+          <p role="status"><ion-spinner name="crescent" /> Loading your fleet summary…</p>
+        } @else if (live.status() === 'unavailable' || live.status() === 'forbidden') {
+          <app-state-panel panelId="summary-unavailable" icon="cloud-offline-outline" title="Summary unavailable" message="The current operator snapshot is unavailable; no tracking counts are inferred." actionLabel="Try again" (action)="refresh()" />
+        } @else if (live.view()) {
+          @if (live.status() === 'expired') { <p class="attention" role="status">Snapshot expired. Operational statuses are unknown until you refresh.</p> }
+          @if (buckets() === null) {
+            <app-state-panel panelId="summary-assignment-unavailable" icon="map-outline" title="Breakdown unavailable" message="The server did not return verified current assignment or group membership." />
+          } @else if (!buckets()?.length) {
+            <app-state-panel panelId="summary-empty" icon="bus-outline" title="No fleet vehicles" message="No vehicles are available in this owner scope." />
+          } @else {
+            @for (bucket of buckets(); track bucket.key) {
+              <ion-card class="bucket">
+                <ion-card-content>
+                  <h2>{{bucket.name}}</h2>
+                  <p class="total"><strong>{{bucket.metrics.total}}</strong> {{bucket.metrics.total === 1 ? 'vehicle' : 'vehicles'}}</p>
+                  <dl>
+                    <div><dt>Online</dt><dd>{{bucket.metrics.online}}</dd></div>
+                    <div><dt>Offline</dt><dd>{{bucket.metrics.offline}}</dd></div>
+                    <div><dt>Tracker unknown</dt><dd>{{bucket.metrics.unknown}}</dd></div>
+                    <div><dt>Moving</dt><dd>{{bucket.metrics.moving}}</dd></div>
+                    <div><dt>Stopped</dt><dd>{{bucket.metrics.stopped}}</dd></div>
+                    <div><dt>Motion unknown</dt><dd>{{bucket.metrics.motionUnknown}}</dd></div>
+                    <div><dt>On route</dt><dd>{{bucket.metrics.onRoute}}</dd></div>
+                    <div><dt>Off route</dt><dd class="attention">{{bucket.metrics.offRoute}}</dd></div>
+                    <div><dt>Route unknown</dt><dd>{{bucket.metrics.complianceUnknown}}</dd></div>
+                  </dl>
+                </ion-card-content>
+              </ion-card>
+            }
+          }
+        }
+      </main>
+    </ion-content>

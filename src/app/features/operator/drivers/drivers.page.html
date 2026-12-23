@@ -1,0 +1,73 @@
+
+    <ion-header>
+      <ion-toolbar>
+        <ion-buttons slot="start"><ion-back-button defaultHref="/operator/fleet" /></ion-buttons>
+        <ion-title>Drivers</ion-title>
+        <ion-buttons slot="end"><ion-button (click)="openAssociation()">Link driver</ion-button></ion-buttons>
+      </ion-toolbar>
+      <ion-toolbar>
+        <ion-searchbar
+          class="search"
+          aria-label="Search drivers"
+          placeholder="Search name or email"
+          [value]="query"
+          [debounce]="300"
+          (ionInput)="search($any($event).detail.value ?? '')"
+        />
+      </ion-toolbar>
+    </ion-header>
+    <ion-content class="page-content">
+      <main class="page-stack">
+        <p class="supporting-text">Manage drivers linked to your fleet. Assign vehicles from their jeepney details.</p>
+        @if (associationNotice()) { <ion-note role="status" color="success">{{ associationNotice() }}</ion-note> }
+        @if (loading() && drivers().length === 0) {
+          <p role="status"><ion-spinner name="crescent" /> Loading drivers…</p>
+        } @else if (error()) {
+          <app-state-panel panelId="drivers-error" icon="people-outline" title="Driver directory unavailable" [message]="error()!" actionLabel="Try again" (action)="load(true)" />
+        } @else if (drivers().length === 0) {
+          <app-state-panel panelId="drivers-empty" icon="people-outline" title="No drivers found" [message]="query ? 'No Driver matches your search.' : 'No driver is linked to your fleet yet.'" />
+        } @else {
+          <ion-list inset="true">
+            @for (driver of drivers(); track driver.driverId) {
+              <ion-item>
+                <ion-label class="ion-text-wrap">
+                  <h2>{{ driver.displayName }}</h2>
+                  <p>{{ driver.email }}</p>
+                  <p>{{ assignmentLabel(driver) }}</p>
+                  @if (driver.groupIds.length) { <p>{{ driver.groupIds.length }} {{ driver.groupIds.length === 1 ? 'group' : 'groups' }}</p> }
+                </ion-label>
+                <app-status-pill slot="end" [tone]="isEligible(driver) ? 'success' : 'danger'">{{ isEligible(driver) ? 'Ready' : 'Unavailable' }}</app-status-pill>
+              </ion-item>
+            }
+          </ion-list>
+          @if (pagination(); as page) {
+            <ion-note>{{ page.total }} {{ page.total === 1 ? 'driver' : 'drivers' }} in this scope</ion-note>
+            @if (page.page < page.totalPages) {
+              <ion-button expand="block" fill="outline" [disabled]="loading()" (click)="load(false)">{{ loading() ? 'Loading…' : 'Load more' }}</ion-button>
+            }
+          }
+        }
+      </main>
+      <ion-modal [isOpen]="associationOpen()" [canDismiss]="canDismissAssociation" (didDismiss)="associationOpen.set(false)">
+        <ng-template>
+          <ion-header><ion-toolbar>
+            <ion-title>Link a driver</ion-title>
+            <ion-buttons slot="end"><ion-button [disabled]="associating()" (click)="associationOpen.set(false)">Cancel</ion-button></ion-buttons>
+          </ion-toolbar></ion-header>
+          <ion-content class="page-content">
+            <main class="page-stack narrow">
+              <p class="supporting-text">Ask the driver to register and verify their email first. Link their verified email to your fleet; this does not create an account or send an invitation.</p>
+              <form class="form-card" (submit)="$event.preventDefault(); associate()">
+                <ion-input fill="outline" type="email" inputmode="email" autocomplete="email" label="Verified driver email" labelPlacement="stacked"
+                  maxlength="320" [formControl]="associationEmail" errorText="Enter a valid email address." />
+                @if (associationError()) { <ion-note role="alert" color="danger">{{ associationError() }}</ion-note> }
+                <ion-button type="submit" expand="block" [disabled]="associating()">
+                  @if (associating()) { <ion-spinner slot="start" name="crescent" /> }
+                  {{ associating() ? 'Linking…' : 'Link driver' }}
+                </ion-button>
+              </form>
+            </main>
+          </ion-content>
+        </ng-template>
+      </ion-modal>
+    </ion-content>

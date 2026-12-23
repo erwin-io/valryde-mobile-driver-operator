@@ -1,0 +1,8 @@
+
+    .welcome-block { background: var(--vr-color-primary); border-radius: var(--vr-radius-md); color: white; padding: var(--vr-space-6); }
+    .eyebrow { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.1em; margin: 0 0 var(--vr-space-2); opacity: 0.82; }
+    h1 { font-size: 1.5rem; margin: 0; }
+    .welcome-block p:last-child { line-height: 1.45; margin-bottom: 0; opacity: 0.9; }
+    .section-row { align-items: center; display: flex; justify-content: space-between; }
+    ion-list { border: 1px solid var(--vr-color-border); margin: var(--vr-space-3) 0 0; }
+    .swatch { border: 1px solid var(--vr-color-border); border-radius: 50%; height: 1.5rem; width: 1.5rem; }

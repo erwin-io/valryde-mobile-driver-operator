@@ -1,0 +1,15 @@
+
+    <div class="operator-map-frame">
+      <div #container class="operator-map-canvas" aria-label="Current permitted jeepney positions" role="img"></div>
+      <ion-button class="operator-map-recenter" fill="solid" aria-label="Fit current vehicles" (click)="fit()">
+        <ion-icon slot="icon-only" name="locate-outline" aria-hidden="true" />
+      </ion-button>
+      <div class="operator-map-attribution"><a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noopener noreferrer">© OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a></div>
+      @if (failed()) {
+        <div class="operator-map-message" role="status">Map unavailable. The current vehicle list remains available.</div>
+      } @else if (loading()) {
+        <div class="operator-map-message" role="status">Loading map tiles… Vehicle list is available below.</div>
+      } @else if (!vehicles().length) {
+        <div class="operator-map-message" role="status">No fresh positions to display.</div>
+      }
+    </div>

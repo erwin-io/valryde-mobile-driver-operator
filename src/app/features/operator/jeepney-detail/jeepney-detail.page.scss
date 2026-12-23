@@ -1,0 +1,5 @@
+
+    .swatch { border: 1px solid var(--vr-color-border); border-radius: 50%; height: 1.5rem; width: 1.5rem; }
+    .confirm-panel { background: var(--vr-color-surface); border: 1px solid var(--vr-color-border); border-radius: var(--vr-radius-md); margin-top: var(--vr-space-3); padding: var(--vr-space-4); }
+    .confirm-panel h3, .confirm-panel p { margin-top: 0; }
+    .confirm-actions { display: flex; justify-content: flex-end; }

@@ -1,5 +1,14 @@
 # VALRYDE — Agent D Status
 
+## 2026-12-23 structural refactor checkpoint
+
+- Scope: source organization only, based on published main `fa9af062e638a46bb27c78165660760a5c86fa57`. No new MVP functionality, API/RBAC contract, routing URL, dependency, native configuration, UI design or deployment.
+- All 41 application components use external HTML; 34 styled components use external SCSS. Identical form and tab styles share two component-scoped SCSS files. Feature directories hold individual page/component folders, with core services and reusable shared components separate.
+- CI and local `npm run check` now enforce the AST-based component structure rule.
+- Verified: lint, both TypeScript projects, 23 suites / 260 Angular tests, 5 harness-safety tests, production build (725.80 kB initial; below unchanged 1 MB hard limit), and Capacitor Android/web sync. Native runtime scheme and plugins unchanged. No physical device acceptance implied.
+- Browser regression: 60 synthetic fixture screenshots, 30 before/after pairs at 320/390/430 px across login, Driver home/map/group/events and Operator dashboard/live/compliance/summary. All 48 authenticated route checks passed without page error or horizontal overflow. 24 pairs pixel-identical; six differ only in a small bottom-tab icon rendering area, with no body/content pixel difference. MapLibre worker returned 200; public OpenFreeMap tiles returned the same cloud `ERR_EMPTY_RESPONSE` in both revisions, so real online tile rendering is unchanged but not certified.
+- Review and publication remain with the Tech Lead; no remote changes made.
+
 ## Current snapshot
 - Updated at (ISO 8601, Asia/Manila): 2026-10-22T16:17T:00+08:00
 - Agent / module: D — Driver/Operator Mobile

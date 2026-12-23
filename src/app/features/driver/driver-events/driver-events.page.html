@@ -1,0 +1,15 @@
+
+    <ion-header class="ion-no-border"><ion-toolbar><ion-title>Route alerts</ion-title></ion-toolbar></ion-header>
+    <ion-content class="page-content"><main class="page-stack">
+      <h1>Current route compliance</h1>
+      @if (loading()) { <p role="status"><ion-spinner name="crescent"/> Checking assignment…</p> }
+      @else if (failed()) { <p role="status">Assignment unavailable.</p><ion-button (click)="load()">Try again</ion-button> }
+      @else {
+        <ion-card><ion-card-content><h2>{{ compliance() }}</h2>
+        @if (live.ownPoint(); as point) { <p>GPS tracker fix: {{point.position.fixTime | date:'short'}}</p> }
+        @else { <p>No fresh authorized tracker position. Do not infer compliance from a stale fix.</p> }
+        </ion-card-content></ion-card>
+        <p>Current compliance only; no driver event history is published for this screen.</p>
+        <ion-button routerLink="/driver/map" expand="block">Open route map and sound controls</ion-button>
+      }
+    </main></ion-content>

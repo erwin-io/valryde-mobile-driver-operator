@@ -1,0 +1,58 @@
+
+    <ion-header>
+      <ion-toolbar>
+        <ion-buttons slot="start"><ion-back-button [defaultHref]="backHref" /></ion-buttons>
+        <ion-title>{{ jeepneyId ? 'Edit jeepney' : 'Add jeepney' }}</ion-title>
+      </ion-toolbar>
+    </ion-header>
+    <ion-content class="page-content">
+      <main class="page-stack narrow">
+        @if (loading()) {
+          <p role="status"><ion-spinner name="crescent" /> Loading jeepney…</p>
+        } @else if (loadFailure()) {
+          <app-state-panel panelId="jeepney-load-failure" icon="cloud-offline-outline" title="Could not load jeepney" [message]="loadFailure()!" actionLabel="Try again" (action)="retryLoad()" />
+        } @else if (missing()) {
+          <app-state-panel panelId="jeepney-missing" icon="bus-outline" title="Jeepney not available" message="It does not exist or is not part of your fleet." />
+        } @else {
+          <form class="form-card" [formGroup]="form" (ngSubmit)="save()">
+            <ion-list lines="none">
+              @if (jeepneyId) {
+                <ion-item>
+                  <ion-label class="ion-text-wrap"><p>Plate number (read only)</p><h2>{{ existing()?.plateNo }}</h2><p>Plate number cannot be edited after registration. Contact VALRYDE Admin if a correction is needed.</p></ion-label>
+                </ion-item>
+              } @else {
+                <ion-item>
+                  <ion-input
+                    fill="outline"
+                    required
+                    label="Plate number"
+                    labelPlacement="stacked"
+                    autocapitalize="characters"
+                    formControlName="plateNo"
+                    maxlength="32"
+                    errorText="Enter the plate number (up to 32 characters)."
+                  />
+                </ion-item>
+              }
+              <ion-item>
+                <ion-label position="stacked" for="jeepney-color">Body color</ion-label>
+                <div class="color-row">
+                  <input id="jeepney-color" type="color" formControlName="colorHex" aria-describedby="jeepney-color-hint" />
+                  <span>{{ form.controls.colorHex.value.toUpperCase() }}</span>
+                </div>
+              </ion-item>
+              <ion-item>
+                <ion-input fill="outline" label="Description (optional)" labelPlacement="stacked" formControlName="description" [counter]="true" maxlength="1000" />
+              </ion-item>
+            </ion-list>
+            <p id="jeepney-color-hint" class="supporting-text">
+              Pick the jeepney's real body color so commuters can recognize it. Approval status is set only by VALRYDE Admin.
+            </p>
+            @if (failure()) {
+              <ion-note color="danger" role="alert">{{ failure() }}</ion-note>
+            }
+            <ion-button type="submit" expand="block" size="large" [disabled]="saving()">{{ saving() ? 'Saving…' : jeepneyId ? 'Save changes' : 'Add jeepney' }}</ion-button>
+          </form>
+        }
+      </main>
+    </ion-content>

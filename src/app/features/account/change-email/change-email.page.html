@@ -1,0 +1,34 @@
+
+    <ion-header>
+      <ion-toolbar>
+        <ion-buttons slot="start"><ion-back-button [defaultHref]="accountHref" /></ion-buttons>
+        <ion-title>Change email</ion-title>
+      </ion-toolbar>
+    </ion-header>
+    <ion-content class="page-content">
+      <main class="page-stack narrow">
+        <p class="supporting-text">
+          Current email: <strong>{{ session.user()?.email }}</strong>. We'll send a confirmation link to the new address.
+          Your email changes only after you open it, and you will then be signed out on every device.
+        </p>
+        <form class="form-card" [formGroup]="form" (ngSubmit)="submit()">
+          <div class="auth-fields">
+
+              <ion-input fill="outline" mode="md" [readonly]="sending()"
+                label="New email address"
+                labelPlacement="stacked"
+                type="email"
+                autocomplete="email"
+                inputmode="email" autocapitalize="off" [spellcheck]="false"
+                formControlName="email"
+                errorText="Enter a valid email address."
+              />
+
+          </div>
+          @if (notice()) {
+            <ion-note [color]="noticeIsError() ? 'danger' : 'success'" role="status">{{ notice() }}</ion-note>
+          }
+          <ion-button type="submit" expand="block" size="large" [disabled]="sending() || sent()">Send confirmation link</ion-button>
+        </form>
+      </main>
+    </ion-content>

@@ -1,0 +1,29 @@
+
+    <ion-header>
+      <ion-toolbar><ion-title>Confirm email</ion-title></ion-toolbar>
+    </ion-header>
+    <ion-content class="page-content">
+      <main class="page-stack narrow">
+        @switch (state()) {
+          @case ('confirming') {
+            <p role="status"><ion-spinner name="crescent" /> Confirming your new email…</p>
+          }
+          @case ('confirmed') {
+            <h1>Email updated</h1>
+            <p class="supporting-text">For your security, every device was signed out. Sign in with your new email.</p>
+            <ion-button expand="block" size="large" routerLink="/auth/sign-in" [replaceUrl]="true">Sign in</ion-button>
+          }
+          @case ('missing') {
+            <h1>Confirmation link missing</h1>
+            <p class="supporting-text">Open the link from the confirmation email, or request a new one from your account.</p>
+            <ion-button expand="block" routerLink="/auth/sign-in">Back to sign in</ion-button>
+          }
+          @default {
+            <h1>Email not changed</h1>
+            <ion-note color="danger" role="alert">{{ failure() }}</ion-note>
+            <p class="supporting-text">Request a new confirmation link from your account settings.</p>
+            <ion-button expand="block" routerLink="/auth/sign-in">Back to sign in</ion-button>
+          }
+        }
+      </main>
+    </ion-content>

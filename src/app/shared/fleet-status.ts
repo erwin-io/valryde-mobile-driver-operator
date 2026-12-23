@@ -1,5 +1,5 @@
 import type { ApplicationStatus, GpsSetupStatus, GpsVerificationStatus, JeepneyStatus, RecordStatus } from '../core/fleet.models';
-import type { StatusTone } from './status-pill.component';
+import type { StatusTone } from "./status-pill/status-pill.component";
 
 type AnyStatus = JeepneyStatus | RecordStatus | ApplicationStatus | GpsSetupStatus | GpsVerificationStatus;
 

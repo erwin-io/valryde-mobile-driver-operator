@@ -1,0 +1,51 @@
+
+    <ion-header>
+      <ion-toolbar>
+        <ion-buttons slot="start"><ion-back-button defaultHref="/auth/sign-in" /></ion-buttons>
+        <ion-title>Verify email</ion-title>
+      </ion-toolbar>
+    </ion-header>
+    <ion-content class="page-content">
+      <main class="page-stack narrow">
+        @switch (state()) {
+          @case ('verifying') {
+            <p role="status"><ion-spinner name="crescent" /> Verifying your email…</p>
+          }
+          @case ('verified') {
+            <h1>Email verified</h1>
+            <p class="supporting-text">Your account is ready. Sign in to continue.</p>
+            <ion-button expand="block" size="large" routerLink="/auth/sign-in" [replaceUrl]="true">Sign in</ion-button>
+          }
+          @default {
+            <h1>Check your email</h1>
+            @if (state() === 'failed') {
+              <ion-note color="danger" role="alert">{{ failure() }}</ion-note>
+            }
+            <p class="supporting-text">
+              Open the verification link we sent to finish setting up your account. Request a new link below if it
+              expired or did not arrive.
+            </p>
+            <form class="form-card" [formGroup]="form" (ngSubmit)="resend()">
+              <div class="auth-fields">
+
+                  <ion-input fill="outline" mode="md" [readonly]="sending()"
+                    label="Email address"
+                    labelPlacement="stacked"
+                    type="email"
+                    autocomplete="email"
+                    inputmode="email" autocapitalize="off" [spellcheck]="false"
+                    formControlName="email"
+                    errorText="Enter a valid email address."
+                  />
+
+              </div>
+              @if (notice()) {
+                <ion-note [color]="noticeIsError() ? 'danger' : 'success'" role="status">{{ notice() }}</ion-note>
+              }
+              <ion-button type="submit" expand="block" [disabled]="sending()">Send a new link</ion-button>
+              <ion-button type="button" fill="clear" expand="block" routerLink="/auth/sign-in">Back to sign in</ion-button>
+            </form>
+          }
+        }
+      </main>
+    </ion-content>
