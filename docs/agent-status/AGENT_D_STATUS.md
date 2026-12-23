@@ -1,5 +1,12 @@
 # VALRYDE — Agent D Status
 
+## 2026-12-24 Angular environment separation checkpoint
+
+- Source configuration only: local development remains relative /api through the configurable Angular proxy, with the hosted VALRYDE API as the default and localhost only an explicit VALRYDE_API_URL override; production uses environment.prod.ts through the Angular production file replacement and fixed hosted VALRYDE API/secure WebSocket endpoint. No CORS, API, runtime native scheme, plugin, feature flag or UI change.
+- Verified on the canonical Windows checkout: structure check (41 components), lint, application and test TypeScript configurations, 23 existing test files / 260 tests, 5 harness safety tests, development and production Angular builds. Compiled output confirms local proxy-only URLs versus production hosted URLs. Production initial bundle 725.72 kB (unchanged hard budget of 1 MB).
+- Actual loopback Angular development server returned HTTP 200, and /api/health reached an isolated synthetic API via VALRYDE_API_URL; no real account/database writes. Capacitor Android sync and copied app assets verified hosted endpoints, app ID, HTTPS scheme, loggingBehavior none and three pinned native plugins. Physical phone acceptance remains separate.
+- No GitHub push or hosted mobile web application.
+
 ## 2026-12-23 structural refactor checkpoint
 
 - Scope: source organization only, based on published main `fa9af062e638a46bb27c78165660760a5c86fa57`. No new MVP functionality, API/RBAC contract, routing URL, dependency, native configuration, UI design or deployment.

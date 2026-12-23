@@ -105,16 +105,27 @@ npm start       # dev server; /foundation/driver and /foundation/operator previe
 npm run cap:sync
 ```
 
-The app calls the API at `/api` (`src/environments`). `npm start` proxies `/api` to the Agent A dev API at `http://127.0.0.1:3000` (`proxy.conf.mjs`); set `VALRYDE_API_URL` to target another instance. Agent A's CORS allows `http://localhost:4200` and `http://localhost:8100`, and its email links must point at the origin you serve.
+### Development and production environments
 
-Sessions: access tokens stay in memory. On native builds only the refresh token is persisted, in OS-backed secure storage (iOS Keychain `whenUnlockedThisDeviceOnly`, never iCloud-synced; Android KeyStore AES-GCM) via `@aparajita/capacitor-secure-storage`. Browsers persist nothing, so a reload signs out. Native builds additionally need a device-reachable API base URL; see `docs/testing/ACCOUNT_SESSION_INTEGRATION.md`. Before future work, read `AGENTS.md`, the handoff, reporting policy, status file and applicable documentation.
+- **Local Ionic/web development:** `src/environments/environment.ts` uses `/api`; `npm start` (or `ionic serve` / `npx ng serve --configuration development`) proxies to the hosted VALRYDE API at `https://valryde-api.vercel.app` by default, through `proxy.conf.mjs` with TLS verification. No local API is required. For explicit local full-stack debugging in PowerShell, run `$env:VALRYDE_API_URL = "http://127.0.0.1:3000"` before `npm start`; remove the override with `Remove-Item Env:VALRYDE_API_URL` to restore the hosted default. The external WebSocket is disabled in development and the foundation preview is enabled.
+- **Production mobile build:** Angular replaces that file with `src/environments/environment.prod.ts`. It uses `https://valryde-api.vercel.app/api` and `wss://valryde-services-valryde-websocket.vercel.app/api/ws` with the exact trusted gateway origin. The foundation preview is disabled. Endpoint selection is made at build time, not by detecting Capacitor or the running browser.
 
-For an Android debug build, use JDK 21 and the installed Android SDK, run `npm run build`, `npm run cap:sync`, then `android\gradlew.bat assembleDebug`. The repository does not commit machine-local SDK paths. A successful APK build is not device/API integration evidence.
+```bash
+npm run build -- --configuration production
+npx cap sync android
+npx cap open android
+```
+
+Production is the default Angular build configuration; development is the default serve configuration. Use the development server for a local browser. The production artifact is for native mobile distribution, not public web hosting; existing API/gateway origin restrictions are unchanged.
+
+Sessions: access tokens stay in memory. On native builds only the refresh token is persisted, in OS-backed secure storage (iOS Keychain `whenUnlockedThisDeviceOnly`, never iCloud-synced; Android KeyStore AES-GCM) via `@aparajita/capacitor-secure-storage`. Browsers persist nothing, so a reload signs out. The production build already selects the device-reachable hosted API; see `docs/testing/ACCOUNT_SESSION_INTEGRATION.md`. Before future work, read `AGENTS.md`, the handoff, reporting policy, status file and applicable documentation.
+
+For an Android debug build, use JDK 21 and the installed Android SDK, run `npm run build`, `npm run cap:sync`, then run `.\gradlew.bat assembleDebug` from the `android` directory. The repository does not commit machine-local SDK paths. A successful APK build is not device/API integration evidence.
 
 ### Native production connectivity
 
 Optimized Capacitor builds use the hosted VALRYDE API and the separate trusted
-WebSocket gateway. Browser builds and local development keep the existing
+WebSocket gateway. Development builds and local Ionic serve keep the existing
 relative /api configuration. The API CORS and gateway WebSocket Origin
 allowlists must include the actual native WebView origins: https://localhost
 (Android with the HTTPS scheme) and capacitor://localhost (default iOS).

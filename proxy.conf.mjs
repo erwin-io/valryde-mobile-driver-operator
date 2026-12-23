@@ -1,8 +1,10 @@
-// Dev-server proxy to the Agent A development API. Override with VALRYDE_API_URL (e.g. an isolated test instance).
+// Local Ionic/Angular development uses the hosted VALRYDE API by default.
+// Set VALRYDE_API_URL explicitly for a local or isolated full-stack API.
 export default {
   '/api': {
-    target: process.env.VALRYDE_API_URL ?? 'http://127.0.0.1:3000',
-    secure: false,
+    target: process.env.VALRYDE_API_URL?.trim() || 'https://valryde-api.vercel.app',
+    secure: true,
+    changeOrigin: true,
     logLevel: 'warn',
   },
 };
