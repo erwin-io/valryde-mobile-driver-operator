@@ -21,6 +21,26 @@ describe('scoped REST tracking', () => {
     expect(() => decodeSnapshot({ ...payload, vehicles: [v, v] }, 'route-direction', id)).toThrow();
     expect(() => decodeSnapshot({ ...payload, vehicles: [{ ...v, position: { ...position, fixTime: '2026-12-22T04:21:00Z' } }] }, 'route-direction', id)).toThrow();
   });
+  it('rejects wrong driver assignment, duplicate and invalid fixtures', () => {
+    const own = { ...payload, scope: { kind: 'driver-self', id: jeepney } };
+    expect(decodeSnapshot(own, 'driver-self', jeepney).vehicles).toEqual([v]);
+    expect(() => decodeSnapshot(own, 'driver-self', id)).toThrow();
+    expect(() => decodeSnapshot({ ...own, vehicles: [v,v] }, 'driver-self', jeepney)).toThrow();
+    expect(() => decodeSnapshot({ ...own, vehicles: [{ ...v, jeepneyId:id }] }, 'driver-self', jeepney)).toThrow();
+    expect(() => decodeSnapshot({ ...own, vehicles: [{ ...v, position:{...position, latitude:99} }] }, 'driver-self', jeepney)).toThrow();
+  });
+  it('expires delayed fixes independently while fresh peers remain visible', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout','setInterval','clearTimeout','clearInterval','performance'] });
+    const other = { ...v, jeepneyId: id, availableUntil:'2026-12-22T04:21:00Z' };
+    const group = { ...payload, scope:{kind:'fleet-group',id}, vehicles:[v,other] };
+    const values: TrackingView[] = [];
+    const sub = scopedTracking(() => of(group), 'fleet-group', id).subscribe(view=>values.push(view));
+    await vi.advanceTimersByTimeAsync(1);
+    expect(values.at(-1)?.vehicles).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(values.at(-1)?.vehicles.map(p=>p.jeepneyId)).toEqual([id]);
+    sub.unsubscribe();
+  });
   it('clears expired positions locally and stops polling permanently after permission loss', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'setInterval', 'clearTimeout', 'clearInterval', 'performance'] });
     const seen: TrackingView[] = [];

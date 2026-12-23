@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input, type OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, type OnInit, type OnDestroy, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IonButton, IonContent, IonHeader, IonIcon, IonItem, IonLabel, IonList, IonTitle, IonToolbar } from '@ionic/angular';
 import { addIcons } from 'ionicons';
@@ -7,6 +7,7 @@ import { busOutline, pulseOutline, warningOutline } from 'ionicons/icons';
 import { firstValueFrom } from 'rxjs';
 
 import { apiErrorCode } from '../core/api-error';
+import { DriverLiveContext } from './driver-live-context';
 import { FleetApiService } from '../core/fleet-api.service';
 import type { Jeepney } from '../core/fleet.models';
 import { statusLabel, statusTone } from '../shared/fleet-status';
@@ -16,6 +17,7 @@ import { StatusPillComponent } from '../shared/status-pill.component';
 @Component({
   selector: 'app-driver-home-page',
   standalone: true,
+  providers: [DriverLiveContext],
   imports: [IonButton, IonContent, IonHeader, IonIcon, IonItem, IonLabel, IonList, IonTitle, IonToolbar, RouterLink, StatePanelComponent, StatusPillComponent],
   template: `
     <ion-header class="ion-no-border"><ion-toolbar><ion-title>Driver Home</ion-title></ion-toolbar></ion-header>
@@ -26,23 +28,23 @@ import { StatusPillComponent } from '../shared/status-pill.component';
       <main class="page-stack">
         <section class="welcome-block">
           <p class="eyebrow">DRIVER ACCESS</p>
-          <h1>Your authorized vehicles</h1>
-          <p>Review server-authorized jeepneys and their effective routes. Active assignment confirmation is not available yet.</p>
+          <h1>Your assigned jeepney</h1>
+          <p>Your active assignment and official route, confirmed by VALRYDE.</p>
         </section>
 
-        @if (vehicles() === null || vehicles()!.length === 0) {
+        @if (vehicles() === null || vehicles()!.length === 0 || live.own()?.status === 'scope-lost') {
           <app-state-panel
             panelId="driver-assignment"
             icon="bus-outline"
-            [title]="loadFailed() ? 'Jeepneys unavailable' : 'No authorized jeepney'"
+            [title]="loadFailed() ? 'Jeepneys unavailable' : 'No assigned jeepney'"
             [message]="loadFailed() ? 'Your jeepneys could not be loaded. Check your connection and try again.' : 'An authorized operator must associate your account and assign an eligible jeepney.'"
             [actionLabel]="loadFailed() ? 'Try again' : undefined"
             (action)="load()"
           />
         } @else {
           <section aria-labelledby="driver-vehicles-heading">
-            <h2 id="driver-vehicles-heading" class="section-heading">Jeepneys you can access</h2>
-            <p class="supporting-text">VALRYDE doesn't yet show which one you are assigned to today.</p>
+            <h2 id="driver-vehicles-heading" class="section-heading">Current assignment</h2>
+            <p class="supporting-text">Only your current server-confirmed assignment is shown.</p>
             <ion-list inset="true">
               @for (v of vehicles(); track v.jeepney.id) {
                 <ion-item [routerLink]="foundationPreview() ? undefined : '/driver/map'" [queryParams]="foundationPreview() ? undefined : { jeepneyId: v.jeepney.id }" [detail]="!foundationPreview()">
@@ -61,17 +63,17 @@ import { StatusPillComponent } from '../shared/status-pill.component';
         <section aria-labelledby="driver-status-heading">
           <div class="section-row">
             <h2 id="driver-status-heading" class="section-heading">Operational status</h2>
-            <app-status-pill>Unknown</app-status-pill>
+            <app-status-pill>{{ live.ownPoint() ? 'Fresh' : 'Unknown' }}</app-status-pill>
           </div>
           <ion-list inset="true">
             <ion-item>
               <ion-icon name="pulse-outline" slot="start" aria-hidden="true" />
-              <ion-label><h3>Tracker status</h3><p>No authorized tracking state</p></ion-label>
+              <ion-label><h3>Tracker status</h3><p>{{ live.ownPoint() ? 'Fresh GPS tracker fix' : 'No fresh GPS tracker fix' }}</p></ion-label>
             </ion-item>
           </ion-list>
         </section>
 
-        <ion-button expand="block" size="large" routerLink="/driver/map" [disabled]="foundationPreview()">Open authorized route map</ion-button>
+        <ion-button expand="block" size="large" routerLink="/driver/map" [disabled]="foundationPreview()">Open route map</ion-button>
       </main>
     </ion-content>
   `,
@@ -86,8 +88,11 @@ import { StatusPillComponent } from '../shared/status-pill.component';
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class DriverHomePage implements OnInit {
+export class DriverHomePage implements OnInit, OnDestroy {
   private readonly api = inject(FleetApiService);
+  protected readonly live = inject(DriverLiveContext);
+  private epoch = 0;
+  private entered = false;
   readonly foundationPreview = input(false);
   /** null = not loaded. Each jeepney carries the server's effective-route summary. */
   protected readonly vehicles = signal<{ jeepney: Jeepney; route: string }[] | null>(null);
@@ -100,14 +105,27 @@ export class DriverHomePage implements OnInit {
   }
 
   protected async load(): Promise<void> {
+    const epoch = ++this.epoch;
+    this.live.stop(); this.vehicles.set(null);
     this.loadFailed.set(false);
     try {
-      const jeepneys = await firstValueFrom(this.api.listJeepneys());
-      this.vehicles.set(await Promise.all(jeepneys.map(async (jeepney) => ({ jeepney, route: await this.routeSummary(jeepney.id) }))));
+      const assignment = await firstValueFrom(this.api.currentAssignment());
+      if (epoch !== this.epoch) return;
+      if (!assignment) { this.vehicles.set([]); return; }
+      const vehicle = (await firstValueFrom(this.api.listJeepneys())).find(j => j.id === assignment.jeepneyId);
+      if (!vehicle) throw new Error('Assignment not available');
+      const route = await this.routeSummary(vehicle.id);
+      if (epoch !== this.epoch) return;
+      this.vehicles.set([{ jeepney: vehicle, route }]);
+      this.live.start(assignment, vehicle);
     } catch {
-      this.loadFailed.set(true);
-    }
+      if (epoch === this.epoch) this.loadFailed.set(true);
+    } finally { this.entered = true; }
   }
+
+  ionViewWillLeave(): void { ++this.epoch; this.live.stop(); this.vehicles.set(null); }
+  ionViewWillEnter(): void { if (this.entered && !this.foundationPreview()) void this.load(); }
+  ngOnDestroy(): void { this.ionViewWillLeave(); }
 
   private async routeSummary(jeepneyId: string): Promise<string> {
     try {

@@ -3,7 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import type { Observable} from 'rxjs';
 import { catchError, combineLatest, map, merge, of, switchMap, takeWhile, timeout, timer } from 'rxjs';
 
-export type TrackingScope = 'route-direction' | 'fleet-group';
+export type TrackingScope = 'route-direction' | 'fleet-group' | 'driver-self';
 export interface Vehicle {
   jeepneyId: string;
   directionId: string | null;
@@ -38,7 +38,7 @@ export function decodeSnapshot(value: unknown, kind: TrackingScope, id: string):
   const availability = data['availability'];
   if (data['schemaVersion'] !== 1 || scope['kind'] !== kind || scope['id'] !== id ||
       (availability !== 'AVAILABLE' && availability !== 'UNAVAILABLE') ||
-      !Array.isArray(data['vehicles']) || data['vehicles'].length > 1000) throw new Error('Invalid tracking scope');
+      !Array.isArray(data['vehicles']) || data['vehicles'].length > (kind === 'driver-self' ? 1 : 1000)) throw new Error('Invalid tracking scope');
   const snapshotAt = timestamp(data['snapshotAt']);
   if (availability === 'UNAVAILABLE') return { availability, snapshotAt, vehicles: [] };
   const seen = new Set<string>();
@@ -52,7 +52,7 @@ export function decodeSnapshot(value: unknown, kind: TrackingScope, id: string):
         (directionId !== null && (typeof directionId !== 'string' || !uuid.test(directionId))) ||
         (routeCompliance !== 'ON_ROUTE' && routeCompliance !== 'OFF_ROUTE' && routeCompliance !== 'UNKNOWN') ||
         (kind === 'route-direction' && (directionId !== id || routeCompliance !== 'ON_ROUTE')) ||
-        heading === 360 || Date.parse(fixTime) > Date.parse(snapshotAt)) throw new Error('Invalid tracking position');
+        (kind === 'driver-self' && jeepneyId !== id) || heading === 360 || Date.parse(fixTime) > Date.parse(snapshotAt)) throw new Error('Invalid tracking position');
     seen.add(jeepneyId);
     return { jeepneyId, directionId, routeCompliance, availableUntil,
       position: { latitude: number(p['latitude'], -90, 90), longitude: number(p['longitude'], -180, 180), heading, fixTime } };
@@ -77,6 +77,6 @@ export function scopedTracking(load: () => Observable<unknown>, kind: TrackingSc
     if (snapshot?.availability !== 'AVAILABLE') return { status: 'unavailable', vehicles: [] };
     // Round-trip time is included conservatively; do not rely on handset wall-clock accuracy.
     const now = Date.parse(snapshot.snapshotAt) + performance.now() - started;
-    return { status: 'available', vehicles: snapshot.vehicles.filter(v => Date.parse(v.availableUntil) > now + 1000) };
+    return { status: 'available', vehicles: snapshot.vehicles.filter(v => Math.min(Date.parse(v.availableUntil), Date.parse(v.position.fixTime) + 30_000) > now + 1000) };
   }), takeWhile(view => view.status !== 'scope-lost', true));
 }

@@ -6,6 +6,8 @@ import { of, Subject, throwError } from 'rxjs';
 
 import { FleetApiService } from '../core/fleet-api.service';
 import type { EffectiveRouteDirection, Jeepney, TransitRoute } from '../core/fleet.models';
+import { DriverTrackingService } from './driver-tracking.service';
+import { SessionService } from '../core/session.service';
 import { DriverRouteMapPage } from './driver-route-map.page';
 import { STATIC_ROUTE_MAP_FACTORY } from './static-route-map.component';
 
@@ -67,6 +69,8 @@ describe('DriverRouteMapPage (D03/D04)', () => {
       imports: [DriverRouteMapPage],
       providers: [
         provideRouter([]),
+        { provide: DriverTrackingService, useValue: { own: () => of({ status: 'unavailable', vehicles: [] }), permittedGroups: async () => [] } },
+        { provide: SessionService, useValue: { activeRole: () => 'DRIVER', user: () => null } },
         { provide: FleetApiService, useValue: api },
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(query) } } },
         { provide: STATIC_ROUTE_MAP_FACTORY, useValue: vi.fn(async () => map as unknown as MapLibreMap) },
@@ -109,7 +113,7 @@ describe('DriverRouteMapPage (D03/D04)', () => {
   it('selects only the server-confirmed assignment when multiple vehicles are visible', async () => {
     api.listJeepneys.mockReturnValue(of([jeepney(), jeepney({ id: 'j-2', plateNo: 'XYZ 789' })]));
     const { text } = await render();
-    expect(text()).toContain('Current assignment confirmed');
+    expect(text()).toContain('ASSIGNED VEHICLE');
     expect(text()).not.toContain('XYZ 789');
     expect(api.effectiveRoute).toHaveBeenCalledWith('j-1');
   });
@@ -160,7 +164,7 @@ describe('DriverRouteMapPage (D03/D04)', () => {
     expect(text()).toContain('Carbon');
     expect(text()).toContain('Lahug');
     expect(text()).toContain('Direct vehicle route');
-    expect(text()).toContain('does not use phone GPS');
+    expect(text()).toContain('not phone GPS');
     expect(map['addSource']).toHaveBeenCalledWith('official-route', expect.objectContaining({ type: 'geojson' }));
     expect(map['fitBounds']).toHaveBeenCalled();
     fixture.destroy();
