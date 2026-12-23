@@ -15,7 +15,8 @@ describe('Account security pages', () => {
   type Mock = ReturnType<typeof vi.fn>;
   let api: { changePassword: Mock; requestEmailChange: Mock; confirmEmailChange: Mock };
   let session: {
-    user: () => { displayName: string; email: string };
+    user: () => { id: string; displayName: string; email: string };
+    sessionGeneration: Mock;
     activeRole: () => 'OPERATOR';
     status: ReturnType<typeof signal<string>>;
     updateProfile: Mock;
@@ -52,10 +53,11 @@ describe('Account security pages', () => {
     api = {
       changePassword: vi.fn(() => of(null)),
       requestEmailChange: vi.fn(() => of({ message: 'sent' })),
-      confirmEmailChange: vi.fn(() => of({ user: {} })),
+      confirmEmailChange: vi.fn(() => of({ user: {id:'fixture-user'} })),
     };
     session = {
-      user: () => ({ displayName: 'Ops One', email: 'ops@example.test' }),
+      user: () => ({ id:'fixture-user',displayName: 'Ops One', email: 'ops@example.test' }),
+      sessionGeneration:vi.fn(()=>0),
       activeRole: () => 'OPERATOR',
       status: signal('authenticated'),
       updateProfile: vi.fn(async () => undefined),
@@ -133,16 +135,23 @@ describe('Account security pages', () => {
 
   describe('ConfirmEmailChangePage', () => {
     it('confirms, strips the token, and ends the local session', async () => {
-      const { navigate, text } = await render(ConfirmEmailChangePage, { token: 'email-change-token-value' });
-      expect(api.confirmEmailChange).toHaveBeenCalledWith('email-change-token-value');
+      const { navigate, text } = await render(ConfirmEmailChangePage, { token: 'email-change-token-12345-value' });
+      expect(api.confirmEmailChange).toHaveBeenCalledWith('email-change-token-12345-value');
       expect(navigate).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: {}, replaceUrl: true }));
       await vi.waitFor(() => expect(text()).toContain('Email updated'));
       expect(session.logout).toHaveBeenCalled();
     });
 
+    it('does not sign out a session superseding confirmation',async()=>{
+      session.sessionGeneration.mockReturnValueOnce(0).mockReturnValue(1);
+      const {text}=await render(ConfirmEmailChangePage,{token:'email-change-token-12345-value'});
+      await vi.waitFor(()=>expect(text()).toContain('Email updated'));
+      expect(session.logout).not.toHaveBeenCalled();
+    });
+
     it('does not sign out a signed-out visitor', async () => {
       session.status.set('anonymous');
-      const { text } = await render(ConfirmEmailChangePage, { token: 'email-change-token-value' });
+      const { text } = await render(ConfirmEmailChangePage, { token: 'email-change-token-12345-value' });
       await vi.waitFor(() => expect(text()).toContain('Email updated'));
       expect(session.logout).not.toHaveBeenCalled();
     });

@@ -25,6 +25,7 @@
     "@capacitor/android": "8.5.3",
     "@capacitor/app": "8.0.1",
     "@capacitor/core": "8.5.3",
+    "@capgo/capacitor-social-login": "8.7.13",
     "@ionic/angular": "9.0.8",
     "ionicons": "8.1.0",
     "maplibre-gl": "6.15.0",

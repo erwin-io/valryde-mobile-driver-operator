@@ -39,6 +39,14 @@ describe('authInterceptor', () => {
     expect(backend.expectOne('/api/jeepneys').request.headers.get('Authorization')).toBe('Bearer old-access');
   });
 
+  it('does not send bearer to a third-party URL or public auth request',()=>{
+    for(const url of ['https://example.test/api/jeepneys','/api/auth/google']){
+      http.post(url,{}).subscribe();
+      const pending=backend.expectOne(url);
+      expect(pending.request.headers.has('Authorization')).toBe(false);
+      pending.flush({});
+    }
+  });
   it('refreshes once on 401 and retries with the new token', async () => {
     session.refresh.mockImplementation(async () => {
       tokens.access = 'new-access';

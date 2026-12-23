@@ -1,6 +1,11 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { IonButton, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar } from '@ionic/angular';
+import { IonButton } from '@ionic/angular/ion-button';
+import { IonContent } from '@ionic/angular/ion-content';
+import { IonHeader } from '@ionic/angular/ion-header';
+import { IonIcon } from '@ionic/angular/ion-icon';
+import { IonTitle } from '@ionic/angular/ion-title';
+import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { addIcons } from 'ionicons';
 import { busOutline, peopleOutline } from 'ionicons/icons';
 
@@ -23,6 +28,9 @@ import { SessionService } from '../core/session.service';
             <ion-icon slot="start" [name]="role === 'DRIVER' ? 'bus-outline' : 'people-outline'" />
             {{ role === 'DRIVER' ? 'Driver' : 'Operator' }}
           </ion-button>
+        } @empty {
+          <p role="status">No Driver or Operator workspace is available for this account.</p>
+          <ion-button expand="block" (click)="leave()">Back to sign in</ion-button>
         }
       </main>
     </ion-content>
@@ -40,6 +48,11 @@ export class RoleChooserPage {
 
   constructor() {
     addIcons({ busOutline, peopleOutline });
+  }
+
+  protected async leave(): Promise<void> {
+    await this.session.logout();
+    await this.router.navigate(['/auth/sign-in'], {replaceUrl:true});
   }
 
   protected async choose(role: MobileRole): Promise<void> {

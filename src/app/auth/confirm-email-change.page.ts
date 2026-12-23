@@ -1,6 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { IonButton, IonContent, IonHeader, IonNote, IonSpinner, IonTitle, IonToolbar } from '@ionic/angular';
+import { IonButton } from '@ionic/angular/ion-button';
+import { IonContent } from '@ionic/angular/ion-content';
+import { IonHeader } from '@ionic/angular/ion-header';
+import { IonNote } from '@ionic/angular/ion-note';
+import { IonSpinner } from '@ionic/angular/ion-spinner';
+import { IonTitle } from '@ionic/angular/ion-title';
+import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { firstValueFrom } from 'rxjs';
 
 import { apiErrorMessage } from '../core/api-error';
@@ -57,20 +63,24 @@ export class ConfirmEmailChangePage {
     if (!token) return;
     // Keep the one-time token out of history once it has been read.
     void inject(Router).navigate([], { relativeTo: route, queryParams: {}, replaceUrl: true });
-    void this.confirm(token);
+    if (/^[A-Za-z0-9_-]{20,512}$/.test(token)) void this.confirm(token);
+    else { this.failure.set('This link is incomplete or damaged.'); this.state.set('failed'); }
   }
 
   private async confirm(token: string): Promise<void> {
     this.state.set('confirming');
+    const generation = this.session.sessionGeneration();
+    let confirmedUserId: string;
     try {
-      await firstValueFrom(this.api.confirmEmailChange(token));
+      const response = await firstValueFrom(this.api.confirmEmailChange(token));
+      confirmedUserId = response.user.id;
     } catch (error: unknown) {
       this.failure.set(apiErrorMessage(error, 'This confirmation link is invalid or has expired.'));
       this.state.set('failed');
       return;
     }
     // The server revoked every session when the email changed; drop any local one too.
-    if (this.session.status() === 'authenticated') await this.session.logout();
+    if (generation === this.session.sessionGeneration() && this.session.status() === 'authenticated' && this.session.user()?.id === confirmedUserId) await this.session.logout();
     this.state.set('confirmed');
   }
 }

@@ -1,19 +1,15 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import {
-  IonBackButton,
-  IonButton,
-  IonButtons,
-  IonContent,
-  IonHeader,
-  IonInput,
-  IonItem,
-  IonList,
-  IonNote,
-  IonTitle,
-  IonToolbar,
-} from '@ionic/angular';
+import { IonBackButton } from '@ionic/angular/ion-back-button';
+import { IonButton } from '@ionic/angular/ion-button';
+import { IonButtons } from '@ionic/angular/ion-buttons';
+import { IonContent } from '@ionic/angular/ion-content';
+import { IonHeader } from '@ionic/angular/ion-header';
+import { IonInput } from '@ionic/angular/ion-input';
+import { IonNote } from '@ionic/angular/ion-note';
+import { IonTitle } from '@ionic/angular/ion-title';
+import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { firstValueFrom } from 'rxjs';
 
 import { apiErrorMessage } from '../core/api-error';
@@ -31,8 +27,6 @@ import { AuthApiService } from '../core/auth-api.service';
     IonContent,
     IonHeader,
     IonInput,
-    IonItem,
-    IonList,
     IonNote,
     IonTitle,
     IonToolbar,
@@ -49,19 +43,19 @@ import { AuthApiService } from '../core/auth-api.service';
         <h1>Forgot your password?</h1>
         <p class="supporting-text">Enter your account email. If it is eligible, we'll send a link to choose a new password.</p>
         <form class="form-card" [formGroup]="form" (ngSubmit)="submit()">
-          <ion-list lines="none">
-            <ion-item>
-              <ion-input
+          <div class="auth-fields">
+
+              <ion-input fill="outline" mode="md" [readonly]="sending()"
                 label="Email address"
                 labelPlacement="stacked"
                 type="email"
                 autocomplete="email"
-                inputmode="email"
+                inputmode="email" autocapitalize="off" [spellcheck]="false"
                 formControlName="email"
                 errorText="Enter a valid email address."
               />
-            </ion-item>
-          </ion-list>
+
+          </div>
           @if (notice()) {
             <ion-note [color]="noticeIsError() ? 'danger' : 'success'" role="status">{{ notice() }}</ion-note>
           }
@@ -71,6 +65,7 @@ import { AuthApiService } from '../core/auth-api.service';
       </main>
     </ion-content>
   `,
+  styles: `.auth-fields { display:grid; gap:var(--vr-space-3); min-width:0; } .form-card { min-width:0; } ion-note { display:block; overflow-wrap:anywhere; }`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ForgotPasswordPage {
@@ -85,7 +80,7 @@ export class ForgotPasswordPage {
   private readonly email = this.form.controls.email;
 
   protected async submit(): Promise<void> {
-    if (this.email.invalid || this.sending()) {
+    if (this.email.invalid || this.sending() || this.sent()) {
       this.email.markAsTouched();
       return;
     }

@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
+import { GOOGLE_SIGN_IN } from '../core/google-sign-in';
 import { AuthApiService } from '../core/auth-api.service';
 import type { MobileRole } from '../core/auth.models';
 import { NoMobileRoleError, SessionService } from '../core/session.service';
@@ -28,7 +29,7 @@ describe('Authentication entry pages', () => {
   describe('SignInPage', () => {
     let activeRole: ReturnType<typeof signal<MobileRole | null>>;
     let session: {
-      login: Mock;
+      login: Mock; signInWithGoogle: Mock;
       restore: Mock;
       status: ReturnType<typeof signal<'anonymous' | 'authenticated'>>;
       activeRole: ReturnType<typeof signal<MobileRole | null>>;
@@ -39,7 +40,7 @@ describe('Authentication entry pages', () => {
     beforeEach(() => {
       activeRole = signal<MobileRole | null>('DRIVER');
       session = {
-        login: vi.fn(async () => undefined),
+        login: vi.fn(async () => undefined), signInWithGoogle: vi.fn(async () => true),
         restore: vi.fn(async () => undefined),
         status: signal<'anonymous' | 'authenticated'>('authenticated'),
         activeRole,
@@ -79,6 +80,22 @@ describe('Authentication entry pages', () => {
       expect((await submit()).text()).toContain(expected);
     });
 
+    it('hides native Google until configured',()=>{
+      const {fixture}=render(SignInPage,[{provide:SessionService,useValue:session}]);
+      expect(fixture.nativeElement.querySelector('app-google-sign-in-button')).toBeNull();
+    });
+
+    it('supports explicit configured Google role choice',async()=>{
+      const {fixture,navigate}=render(SignInPage,[{provide: SessionService,useValue:session},{provide:GOOGLE_SIGN_IN,useValue:{available:true,requestIdToken:vi.fn(async()=> 'fixture-token')}}]);
+      expect(fixture.nativeElement.querySelector('app-google-sign-in-button')).not.toBeNull();
+      const page=fixture.componentInstance as unknown as {chooseGoogleRole(role:MobileRole):void;continueWithGoogle():Promise<void>};
+      await page.continueWithGoogle();
+      expect(session.signInWithGoogle).not.toHaveBeenCalled();
+      page.chooseGoogleRole('OPERATOR'); activeRole.set(null);
+      await page.continueWithGoogle();
+      expect(session.signInWithGoogle).toHaveBeenCalledWith('OPERATOR',expect.any(Function));
+      expect(navigate).toHaveBeenCalledWith(['/role'],{replaceUrl:true});
+    });
     it('offers verification after EMAIL_NOT_VERIFIED', async () => {
       session.login.mockRejectedValue(rejected(403, 'EMAIL_NOT_VERIFIED', 'Verify your email first'));
       const { text } = await submit();
@@ -138,18 +155,25 @@ describe('Authentication entry pages', () => {
     const submit = async (role: MobileRole) => {
       const rendered = render(RegisterPage, [{ provide: AuthApiService, useValue: api }]);
       const page = rendered.fixture.componentInstance as unknown as {
-        form: { setValue(value: { role: MobileRole; displayName: string; email: string; password: string }): void };
+        form: { setValue(value: { role: MobileRole; displayName: string; email: string; password: string; confirm: string }): void };
         submit(): Promise<void>;
       };
-      page.form.setValue({ role, displayName: '  Mobile User  ', email: 'user@example.test', password: 'valid-password-123' });
+      page.form.setValue({ role, displayName: '  Mobile User  ', email: 'user@example.test', password: 'valid-password-123', confirm:'valid-password-123' });
       await page.submit();
       rendered.fixture.detectChanges();
       return rendered;
     };
 
+    it('does not register mismatched password confirmation',async()=>{
+      const {fixture}=render(RegisterPage,[{provide:AuthApiService,useValue:api}]);
+      const page=fixture.componentInstance as unknown as {form:{setValue(value:object):void};submit():Promise<void>};
+      page.form.setValue({role:'DRIVER',displayName:'Test Driver',email:'driver@example.test',password:'valid-password-123',confirm:'different-password-123'});
+      await page.submit(); expect(api.register).not.toHaveBeenCalled();
+    });
+
     it.each(['DRIVER', 'OPERATOR'] as const)('registers the selected %s role without inventing association state', async (role) => {
       const { text } = await submit(role);
-      expect(api.register).toHaveBeenCalledWith({ role, displayName: '  Mobile User  ', email: 'user@example.test', password: 'valid-password-123' });
+      expect(api.register).toHaveBeenCalledWith({ role, displayName: 'Mobile User', email: 'user@example.test', password: 'valid-password-123' });
       expect(text()).toContain('Check your email');
       expect(text()).toContain("Didn't get the email?");
     });

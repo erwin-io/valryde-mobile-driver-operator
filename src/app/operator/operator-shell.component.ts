@@ -1,15 +1,18 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { IonIcon, IonLabel, IonRouterOutlet, IonTabBar, IonTabButton, IonTabs } from '@ionic/angular';
+import { IonIcon } from '@ionic/angular/ion-icon';
+import { IonLabel } from '@ionic/angular/ion-label';
+import { IonTabBar } from '@ionic/angular/ion-tab-bar';
+import { IonTabButton } from '@ionic/angular/ion-tab-button';
+import { IonTabs } from '@ionic/angular/ion-tabs';
 import { addIcons } from 'ionicons';
 import { busOutline, documentTextOutline, gridOutline, mapOutline, personCircleOutline } from 'ionicons/icons';
 
 @Component({
   selector: 'app-operator-shell',
   standalone: true,
-  imports: [IonIcon, IonLabel, IonRouterOutlet, IonTabBar, IonTabButton, IonTabs],
+  imports: [IonIcon, IonLabel, IonTabBar, IonTabButton, IonTabs],
   template: `
     <ion-tabs>
-      <ion-router-outlet />
       <ion-tab-bar slot="bottom">
         <ion-tab-button tab="dashboard" href="/operator/dashboard"><ion-icon name="grid-outline" /><ion-label>Dashboard</ion-label></ion-tab-button>
         <ion-tab-button tab="fleet" href="/operator/fleet"><ion-icon name="bus-outline" /><ion-label>Fleet</ion-label></ion-tab-button>

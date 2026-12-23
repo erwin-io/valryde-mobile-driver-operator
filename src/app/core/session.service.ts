@@ -74,6 +74,42 @@ export class SessionService {
     }
   }
 
+  private googlePending = false;
+
+  async signInWithGoogle(role: MobileRole, requestIdToken: () => Promise<string | null>): Promise<boolean> {
+    if (this.googlePending || this.statusState() === 'authenticated' || this.statusState() === 'authenticating') return false;
+    this.googlePending = true;
+    const epoch = this.begin();
+    this.statusState.set('authenticating');
+    try {
+      const idToken = await requestIdToken();
+      if (epoch !== this.epoch) return false;
+      if (idToken === null) {
+        this.statusState.set('anonymous');
+        return false;
+      }
+      const tokens = await firstValueFrom(this.api.googleLogin(idToken, role).pipe(timeout(RESTORE_TIMEOUT_MS)));
+      if (epoch !== this.epoch || !tokens.user.roles.some(isMobileRole)) {
+        // Do not persist a late or mobile-unauthorized session; revoke the issued token.
+        await firstValueFrom(this.api.logout(tokens.refreshToken).pipe(timeout(RESTORE_TIMEOUT_MS))).catch(() => undefined);
+        if (epoch !== this.epoch) return false;
+        throw new NoMobileRoleError();
+      }
+      this.expiredState.set(false);
+      this.accept(tokens);
+      return true;
+    } catch (error: unknown) {
+      if (epoch !== this.epoch) return false;
+      this.clear();
+      throw error;
+    } finally {
+      this.googlePending = false;
+    }
+  }
+
+  /** Check a snapshot before acting on asynchronously confirmed account changes. */
+  sessionGeneration(): number { return this.epoch; }
+
   selectRole(role: MobileRole): boolean {
     if (!this.availableRoles().includes(role)) return false;
     this.activeRoleState.set(role);

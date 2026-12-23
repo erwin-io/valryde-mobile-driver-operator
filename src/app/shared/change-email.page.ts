@@ -1,18 +1,14 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import {
-  IonBackButton,
-  IonButton,
-  IonButtons,
-  IonContent,
-  IonHeader,
-  IonInput,
-  IonItem,
-  IonList,
-  IonNote,
-  IonTitle,
-  IonToolbar,
-} from '@ionic/angular';
+import { IonBackButton } from '@ionic/angular/ion-back-button';
+import { IonButton } from '@ionic/angular/ion-button';
+import { IonButtons } from '@ionic/angular/ion-buttons';
+import { IonContent } from '@ionic/angular/ion-content';
+import { IonHeader } from '@ionic/angular/ion-header';
+import { IonInput } from '@ionic/angular/ion-input';
+import { IonNote } from '@ionic/angular/ion-note';
+import { IonTitle } from '@ionic/angular/ion-title';
+import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { firstValueFrom } from 'rxjs';
 
 import { apiErrorMessage } from '../core/api-error';
@@ -31,8 +27,6 @@ import { SessionService } from '../core/session.service';
     IonContent,
     IonHeader,
     IonInput,
-    IonItem,
-    IonList,
     IonNote,
     IonTitle,
     IonToolbar,
@@ -51,19 +45,19 @@ import { SessionService } from '../core/session.service';
           Your email changes only after you open it, and you will then be signed out on every device.
         </p>
         <form class="form-card" [formGroup]="form" (ngSubmit)="submit()">
-          <ion-list lines="none">
-            <ion-item>
-              <ion-input
+          <div class="auth-fields">
+
+              <ion-input fill="outline" mode="md" [readonly]="sending()"
                 label="New email address"
                 labelPlacement="stacked"
                 type="email"
                 autocomplete="email"
-                inputmode="email"
+                inputmode="email" autocapitalize="off" [spellcheck]="false"
                 formControlName="email"
                 errorText="Enter a valid email address."
               />
-            </ion-item>
-          </ion-list>
+
+          </div>
           @if (notice()) {
             <ion-note [color]="noticeIsError() ? 'danger' : 'success'" role="status">{{ notice() }}</ion-note>
           }
@@ -72,6 +66,7 @@ import { SessionService } from '../core/session.service';
       </main>
     </ion-content>
   `,
+  styles: `.auth-fields { display:grid; gap:var(--vr-space-3); min-width:0; } .form-card { min-width:0; } ion-note { display:block; overflow-wrap:anywhere; }`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChangeEmailPage {
@@ -87,7 +82,7 @@ export class ChangeEmailPage {
   });
 
   protected async submit(): Promise<void> {
-    if (this.form.invalid || this.sending()) {
+    if (this.form.invalid || this.sending() || this.sent()) {
       this.form.markAllAsTouched();
       return;
     }

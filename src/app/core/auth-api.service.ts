@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { type Observable } from 'rxjs';
 
 import { environment } from '../../environments/environment';
-import type { AuthTokens, LoginRequest, RegisterRequest, ValrydeUser } from './auth.models';
+import type { AuthTokens, LoginRequest, MobileRole, RegisterRequest, ValrydeUser } from './auth.models';
 
 @Injectable({ providedIn: 'root' })
 export class AuthApiService {
@@ -12,6 +12,10 @@ export class AuthApiService {
 
   login(request: LoginRequest): Observable<AuthTokens> {
     return this.http.post<AuthTokens>(`${this.baseUrl}/login`, request);
+  }
+
+  googleLogin(idToken: string, role: MobileRole): Observable<AuthTokens> {
+    return this.http.post<AuthTokens>(`${this.baseUrl}/google`, { idToken, role });
   }
 
   register(request: RegisterRequest): Observable<{ user: ValrydeUser; message: string }> {

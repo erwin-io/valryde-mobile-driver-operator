@@ -1,19 +1,16 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { type AbstractControl, FormControl, FormGroup, ReactiveFormsModule, type ValidationErrors, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import {
-  IonBackButton,
-  IonButton,
-  IonButtons,
-  IonContent,
-  IonHeader,
-  IonInput,
-  IonItem,
-  IonList,
-  IonNote,
-  IonTitle,
-  IonToolbar,
-} from '@ionic/angular';
+import { IonBackButton } from '@ionic/angular/ion-back-button';
+import { IonButton } from '@ionic/angular/ion-button';
+import { IonButtons } from '@ionic/angular/ion-buttons';
+import { IonContent } from '@ionic/angular/ion-content';
+import { IonHeader } from '@ionic/angular/ion-header';
+import { IonInput } from '@ionic/angular/ion-input';
+import { IonInputPasswordToggle } from '@ionic/angular/ion-input-password-toggle';
+import { IonNote } from '@ionic/angular/ion-note';
+import { IonTitle } from '@ionic/angular/ion-title';
+import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { firstValueFrom } from 'rxjs';
 
 import { apiErrorMessage } from '../core/api-error';
@@ -40,8 +37,7 @@ const newPasswordRules = (group: AbstractControl): ValidationErrors | null => {
     IonContent,
     IonHeader,
     IonInput,
-    IonItem,
-    IonList,
+    IonInputPasswordToggle,
     IonNote,
     IonTitle,
     IonToolbar,
@@ -57,24 +53,23 @@ const newPasswordRules = (group: AbstractControl): ValidationErrors | null => {
       <main class="page-stack narrow">
         <p class="supporting-text">Changing your password signs you out on every device, including this one.</p>
         <form class="form-card" [formGroup]="form" (ngSubmit)="submit()">
-          <ion-list lines="none">
-            <ion-item>
-              <ion-input label="Current password" labelPlacement="stacked" type="password" autocomplete="current-password" formControlName="current" />
-            </ion-item>
-            <ion-item>
-              <ion-input
+          <div class="auth-fields">
+
+              <ion-input fill="outline" mode="md" [readonly]="submitting()" label="Current password" labelPlacement="stacked" type="password" autocomplete="current-password" formControlName="current" [clearOnEdit]="false"><ion-input-password-toggle slot="end" /></ion-input>
+
+
+              <ion-input fill="outline" mode="md" [readonly]="submitting()"
                 label="New password"
                 labelPlacement="stacked"
                 type="password"
                 autocomplete="new-password"
                 formControlName="next"
-                errorText="Use 12–128 characters."
-              />
-            </ion-item>
-            <ion-item>
-              <ion-input label="Confirm new password" labelPlacement="stacked" type="password" autocomplete="new-password" formControlName="confirm" />
-            </ion-item>
-          </ion-list>
+                errorText="Use 12–128 characters." [clearOnEdit]="false"><ion-input-password-toggle slot="end" /></ion-input>
+
+
+              <ion-input fill="outline" mode="md" [readonly]="submitting()" label="Confirm new password" labelPlacement="stacked" type="password" autocomplete="new-password" formControlName="confirm" [clearOnEdit]="false"><ion-input-password-toggle slot="end" /></ion-input>
+
+          </div>
           @if (form.hasError('mismatch') && form.controls.confirm.touched) {
             <ion-note color="danger" role="alert">The new passwords do not match.</ion-note>
           }
@@ -89,6 +84,7 @@ const newPasswordRules = (group: AbstractControl): ValidationErrors | null => {
       </main>
     </ion-content>
   `,
+  styles: `.auth-fields { display:grid; gap:var(--vr-space-3); min-width:0; } .form-card { min-width:0; } ion-note { display:block; overflow-wrap:anywhere; }`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChangePasswordPage {
@@ -111,6 +107,7 @@ export class ChangePasswordPage {
     this.submitting.set(true);
     this.failure.set(null);
     const { current, next } = this.form.getRawValue();
+    const generation = this.session.sessionGeneration();
     try {
       await firstValueFrom(this.api.changePassword(current, next));
     } catch (error: unknown) {
@@ -119,6 +116,8 @@ export class ChangePasswordPage {
       return;
     }
     // The server has revoked every session for this account; end ours and explain why.
+    if (generation !== this.session.sessionGeneration()) { this.submitting.set(false); return; }
+    this.form.reset();
     await this.session.logout();
     await this.router.navigate(['/auth/sign-in'], {
       replaceUrl: true,

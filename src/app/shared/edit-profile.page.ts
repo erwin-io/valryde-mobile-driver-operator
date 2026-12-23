@@ -1,18 +1,14 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import {
-  IonBackButton,
-  IonButton,
-  IonButtons,
-  IonContent,
-  IonHeader,
-  IonInput,
-  IonItem,
-  IonList,
-  IonNote,
-  IonTitle,
-  IonToolbar,
-} from '@ionic/angular';
+import { IonBackButton } from '@ionic/angular/ion-back-button';
+import { IonButton } from '@ionic/angular/ion-button';
+import { IonButtons } from '@ionic/angular/ion-buttons';
+import { IonContent } from '@ionic/angular/ion-content';
+import { IonHeader } from '@ionic/angular/ion-header';
+import { IonInput } from '@ionic/angular/ion-input';
+import { IonNote } from '@ionic/angular/ion-note';
+import { IonTitle } from '@ionic/angular/ion-title';
+import { IonToolbar } from '@ionic/angular/ion-toolbar';
 
 import { apiErrorMessage } from '../core/api-error';
 import { workspaceFor } from '../core/role.guard';
@@ -29,8 +25,6 @@ import { SessionService } from '../core/session.service';
     IonContent,
     IonHeader,
     IonInput,
-    IonItem,
-    IonList,
     IonNote,
     IonTitle,
     IonToolbar,
@@ -45,9 +39,9 @@ import { SessionService } from '../core/session.service';
     <ion-content class="page-content">
       <main class="page-stack narrow">
         <form class="form-card" [formGroup]="form" (ngSubmit)="save()">
-          <ion-list lines="none">
-            <ion-item>
-              <ion-input
+          <div class="auth-fields">
+
+              <ion-input fill="outline" mode="md" [readonly]="saving()"
                 label="Display name"
                 labelPlacement="stacked"
                 autocomplete="name"
@@ -56,8 +50,8 @@ import { SessionService } from '../core/session.service';
                 maxlength="120"
                 errorText="Enter a name of 1–120 characters."
               />
-            </ion-item>
-          </ion-list>
+
+          </div>
           <p class="supporting-text">Your email and role are managed separately and are not changed here.</p>
           @if (notice()) {
             <ion-note [color]="noticeIsError() ? 'danger' : 'success'" role="status">{{ notice() }}</ion-note>
@@ -67,6 +61,7 @@ import { SessionService } from '../core/session.service';
       </main>
     </ion-content>
   `,
+  styles: `.auth-fields { display:grid; gap:var(--vr-space-3); min-width:0; } .form-card { min-width:0; } ion-note { display:block; overflow-wrap:anywhere; }`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EditProfilePage {

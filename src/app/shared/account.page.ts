@@ -1,6 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { IonAlert, IonButton, IonContent, IonHeader, IonItem, IonLabel, IonList, IonTitle, IonToolbar } from '@ionic/angular';
+import { IonAlert } from '@ionic/angular/ion-alert';
+import { IonButton } from '@ionic/angular/ion-button';
+import { IonContent } from '@ionic/angular/ion-content';
+import { IonHeader } from '@ionic/angular/ion-header';
+import { IonItem } from '@ionic/angular/ion-item';
+import { IonLabel } from '@ionic/angular/ion-label';
+import { IonList } from '@ionic/angular/ion-list';
+import { IonTitle } from '@ionic/angular/ion-title';
+import { IonToolbar } from '@ionic/angular/ion-toolbar';
 
 import type { MobileRole } from '../core/auth.models';
 import { homeFor } from '../core/role.guard';
@@ -24,7 +32,7 @@ const roleLabel = (role: MobileRole | null) => (role === 'OPERATOR' ? 'Operator'
             <ion-label><p>Name</p><h2>{{ session.user()?.displayName }}</h2></ion-label>
           </ion-item>
           <ion-item>
-            <ion-label><p>Email</p><h2>{{ session.user()?.email }}</h2></ion-label>
+            <ion-label><p>Email</p><h2 class="account-email">{{ session.user()?.email }}</h2></ion-label>
           </ion-item>
           <ion-item>
             <ion-label><p>Workspace</p><h2>{{ activeLabel() }}</h2></ion-label>
@@ -57,12 +65,13 @@ const roleLabel = (role: MobileRole | null) => (role === 'OPERATOR' ? 'Operator'
         <ion-alert
           trigger="sign-out"
           header="Sign out?"
-          message="You'll need your email and password to sign in again on this device."
+          message="You'll need to sign in again on this device."
           [buttons]="signOutButtons"
         />
       </main>
     </ion-content>
   `,
+  styles: `.account-email { white-space:normal; overflow-wrap:anywhere; } ion-label { white-space:normal !important; } ion-list { margin-inline:0; } ion-button { min-height:44px; }`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AccountPage {

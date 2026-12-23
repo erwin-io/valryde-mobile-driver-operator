@@ -1,20 +1,16 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import {
-  IonBackButton,
-  IonButton,
-  IonButtons,
-  IonContent,
-  IonHeader,
-  IonInput,
-  IonItem,
-  IonList,
-  IonNote,
-  IonSpinner,
-  IonTitle,
-  IonToolbar,
-} from '@ionic/angular';
+import { IonBackButton } from '@ionic/angular/ion-back-button';
+import { IonButton } from '@ionic/angular/ion-button';
+import { IonButtons } from '@ionic/angular/ion-buttons';
+import { IonContent } from '@ionic/angular/ion-content';
+import { IonHeader } from '@ionic/angular/ion-header';
+import { IonInput } from '@ionic/angular/ion-input';
+import { IonNote } from '@ionic/angular/ion-note';
+import { IonSpinner } from '@ionic/angular/ion-spinner';
+import { IonTitle } from '@ionic/angular/ion-title';
+import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { firstValueFrom } from 'rxjs';
 
 import { apiErrorMessage } from '../core/api-error';
@@ -34,8 +30,6 @@ type VerifyState = 'idle' | 'verifying' | 'verified' | 'failed';
     IonContent,
     IonHeader,
     IonInput,
-    IonItem,
-    IonList,
     IonNote,
     IonSpinner,
     IonTitle,
@@ -69,19 +63,19 @@ type VerifyState = 'idle' | 'verifying' | 'verified' | 'failed';
               expired or did not arrive.
             </p>
             <form class="form-card" [formGroup]="form" (ngSubmit)="resend()">
-              <ion-list lines="none">
-                <ion-item>
-                  <ion-input
+              <div class="auth-fields">
+
+                  <ion-input fill="outline" mode="md" [readonly]="sending()"
                     label="Email address"
                     labelPlacement="stacked"
                     type="email"
                     autocomplete="email"
-                    inputmode="email"
+                    inputmode="email" autocapitalize="off" [spellcheck]="false"
                     formControlName="email"
                     errorText="Enter a valid email address."
                   />
-                </ion-item>
-              </ion-list>
+
+              </div>
               @if (notice()) {
                 <ion-note [color]="noticeIsError() ? 'danger' : 'success'" role="status">{{ notice() }}</ion-note>
               }
@@ -93,6 +87,7 @@ type VerifyState = 'idle' | 'verifying' | 'verified' | 'failed';
       </main>
     </ion-content>
   `,
+  styles: `.auth-fields { display:grid; gap:var(--vr-space-3); min-width:0; } .form-card { min-width:0; } ion-note { display:block; overflow-wrap:anywhere; }`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VerifyEmailPage {
@@ -118,7 +113,8 @@ export class VerifyEmailPage {
     if (token) {
       // Keep the one-time token out of history once it has been read.
       void this.router.navigate([], { relativeTo: route, queryParams: {}, replaceUrl: true });
-      void this.verify(token);
+      if (/^[A-Za-z0-9_-]{20,512}$/.test(token)) void this.verify(token);
+      else { this.failure.set('This link is incomplete or damaged.'); this.state.set('failed'); }
     }
   }
 

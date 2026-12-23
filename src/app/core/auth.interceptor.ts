@@ -8,6 +8,7 @@ import { apiErrorCode } from './api-error';
 import { SessionService } from './session.service';
 import { TokenStoreService } from './token-store.service';
 
+const apiPrefix = environment.apiBaseUrl + '/';
 const authBase = `${environment.apiBaseUrl}/auth/`;
 // Public auth endpoints (login, refresh, logout, register, ...) report their own 401s; `/auth/me*` is protected.
 const isPublicAuth = (url: string) => url.startsWith(authBase) && !url.startsWith(`${authBase}me`);
@@ -19,6 +20,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const session = inject(SessionService);
   const router = inject(Router);
 
+  if (!request.url.startsWith(apiPrefix) || isPublicAuth(request.url)) return next(request);
   return next(withToken(request, tokenStore.accessToken())).pipe(
     catchError((error: unknown) => {
       if (!(error instanceof HttpErrorResponse) || error.status !== 401 || isPublicAuth(request.url)) {

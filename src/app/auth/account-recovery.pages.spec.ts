@@ -48,15 +48,15 @@ describe('Account recovery pages', () => {
 
   describe('VerifyEmailPage', () => {
     it('verifies the link token and removes it from the URL', async () => {
-      const { navigate, text } = await render(VerifyEmailPage, { token: 'verify-token-value' });
-      expect(api.verifyEmail).toHaveBeenCalledWith('verify-token-value');
+      const { navigate, text } = await render(VerifyEmailPage, { token: 'verify-token-value-12345' });
+      expect(api.verifyEmail).toHaveBeenCalledWith('verify-token-value-12345');
       expect(navigate).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: {}, replaceUrl: true }));
       expect(text()).toContain('Email verified');
     });
 
     it('explains an expired link and offers a new one', async () => {
       api.verifyEmail.mockReturnValue(invalidChallenge());
-      const { text } = await render(VerifyEmailPage, { token: 'used-token-value' });
+      const { text } = await render(VerifyEmailPage, { token: 'used-token-value-12345' });
       expect(text()).toContain('This link is invalid, has expired, or was already used.');
       expect(text()).toContain('Send a new link');
     });
@@ -94,7 +94,7 @@ describe('Account recovery pages', () => {
 
   describe('ResetPasswordPage', () => {
     interface ResetForm { form: { setValue(v: { password: string; confirm: string }): void } }
-    const submit = async (password: string, confirm: string, query = { token: 'reset-token-value' }) => {
+    const submit = async (password: string, confirm: string, query = { token: 'reset-token-value-12345' }) => {
       const view = await render(ResetPasswordPage, query);
       (view.fixture.componentInstance as unknown as ResetForm).form.setValue({ password, confirm });
       (view.fixture.nativeElement as HTMLElement).querySelector('form')?.dispatchEvent(new Event('submit'));
@@ -115,7 +115,7 @@ describe('Account recovery pages', () => {
 
     it('resets with the link token and confirms', async () => {
       const { text, navigate } = await submit('new-password-123', 'new-password-123');
-      expect(api.resetPassword).toHaveBeenCalledWith('reset-token-value', 'new-password-123');
+      expect(api.resetPassword).toHaveBeenCalledWith('reset-token-value-12345', 'new-password-123');
       expect(navigate).toHaveBeenCalledWith([], expect.objectContaining({ replaceUrl: true }));
       expect(text()).toContain('Password updated');
     });

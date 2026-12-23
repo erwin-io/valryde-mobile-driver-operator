@@ -43,6 +43,13 @@ describe('AuthApiService', () => {
     pending.flush(response);
   });
 
+  it('exchanges the Google token and chosen mobile role',()=>{
+    service.googleLogin('fixture-id-token','OPERATOR').subscribe();
+    const pending=http.expectOne('/api/auth/google');
+    expect(pending.request.method).toBe('POST');
+    expect(pending.request.body).toEqual({idToken:'fixture-id-token',role:'OPERATOR'});
+    pending.flush({});
+  });
   it('sends only the refresh token to the refresh endpoint', () => {
     service.refresh('opaque-refresh-token').subscribe();
     const pending = http.expectOne('/api/auth/refresh');

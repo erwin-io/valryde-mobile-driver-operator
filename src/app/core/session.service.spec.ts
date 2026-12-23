@@ -28,7 +28,7 @@ describe('SessionService', () => {
   const offline = () => throwError(() => new HttpErrorResponse({ status: 0 }));
 
   type Mock = ReturnType<typeof vi.fn>;
-  let api: { login: Mock; logout: Mock; refresh: Mock; currentUser: Mock; updateProfile: Mock };
+  let api: { login: Mock; googleLogin: Mock; logout: Mock; refresh: Mock; currentUser: Mock; updateProfile: Mock };
   let vault: { stored: string | null; persistent: boolean; load: Mock; save: Mock; clear: Mock };
   const withRoles = (roles: AuthTokens['user']['roles'], refreshToken = tokens.refreshToken): AuthTokens => ({
     ...tokens,
@@ -41,6 +41,7 @@ describe('SessionService', () => {
   beforeEach(() => {
     api = {
       login: vi.fn(() => of(tokens)),
+      googleLogin: vi.fn(() => of(tokens)),
       logout: vi.fn(() => of(null)),
       refresh: vi.fn(() => of(tokens)),
       currentUser: vi.fn(() => of({ user: tokens.user })),
@@ -59,6 +60,44 @@ describe('SessionService', () => {
         { provide: TokenVaultService, useValue: vault },
       ],
     });
+  });
+
+  it('Google native uses backend roles and requires an explicit dual-role workspace choice', async () => {
+    api.googleLogin.mockReturnValue(of(withRoles(['DRIVER','OPERATOR'])));
+    const session=TestBed.inject(SessionService);
+    expect(await session.signInWithGoogle('DRIVER', async()=> 'fixture-id-token')).toBe(true);
+    expect(api.googleLogin).toHaveBeenCalledWith('fixture-id-token','DRIVER');
+    expect(session.activeRole()).toBeNull();
+    expect(session.selectRole('OPERATOR')).toBe(true);
+  });
+  it('cancelled or superseded Google chooser does not exchange a token', async () => {
+    const session=TestBed.inject(SessionService);
+    expect(await session.signInWithGoogle('DRIVER',async()=>null)).toBe(false);
+    let resolve!: (value:string)=>void;
+    const pending=session.signInWithGoogle('DRIVER',()=>new Promise(r=>resolve=r));
+    expect(await session.signInWithGoogle('OPERATOR',async()=> 'other')).toBe(false);
+    await session.logout(); resolve('late');
+    expect(await pending).toBe(false);
+    expect(api.googleLogin).not.toHaveBeenCalled();
+  });
+  it('late Google exchange after logout revokes only the newly issued token',async()=>{
+    const session=TestBed.inject(SessionService);
+    const later=new Subject<AuthTokens>();
+    api.googleLogin.mockReturnValue(later);
+    const pending=session.signInWithGoogle('OPERATOR',async()=> 'fixture-token');
+    await settle(); await session.logout();
+    later.next(withRoles(['OPERATOR'],'late-refresh'));
+    expect(await pending).toBe(false);
+    expect(api.logout).toHaveBeenCalledWith('late-refresh');
+    expect(session.status()).toBe('anonymous');
+    expect(vault.stored).toBeNull();
+  });
+  it('Google rejects non-mobile role and revokes issued token',async()=>{
+    const session=TestBed.inject(SessionService);
+    api.googleLogin.mockReturnValue(of(withRoles(['COMMUTER'],'unentitled-refresh')));
+    await expect(session.signInWithGoogle('DRIVER',async()=> 'fixture-token')).rejects.toBeInstanceOf(NoMobileRoleError);
+    expect(api.logout).toHaveBeenCalledWith('unentitled-refresh');
+    expect(session.user()).toBeNull();
   });
 
   it('selects the single authorized mobile role after login', async () => {
