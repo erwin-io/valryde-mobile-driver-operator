@@ -14,7 +14,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { IonButton, IonIcon } from '@ionic/angular';
-import type { GeoJSONSource, Map as MapLibreMap } from 'maplibre-gl';
+import type { GeoJSONSource, Map as MapLibreMap, StyleSpecification } from 'maplibre-gl';
 import { addIcons } from 'ionicons';
 import { locateOutline } from 'ionicons/icons';
 
@@ -22,6 +22,9 @@ import { routeBounds, type RouteCoordinate } from './route-geometry';
 
 export type StaticRouteMapFactory = (container: HTMLElement) => Promise<MapLibreMap>;
 
+const routeOnlyStyle: StyleSpecification = {
+  version: 8, sources: {}, layers: [{id:'background',type:'background',paint:{'background-color':'#eef2f4'}}],
+};
 export interface MapVehicle { id: string; plate: string; color: string; own: boolean; longitude: number; latitude: number; heading: number; fixTime: string }
 
 export const STATIC_ROUTE_MAP_FACTORY = new InjectionToken<StaticRouteMapFactory>('STATIC_ROUTE_MAP_FACTORY', {
@@ -53,8 +56,11 @@ export const STATIC_ROUTE_MAP_FACTORY = new InjectionToken<StaticRouteMapFactory
         <ion-icon name="locate-outline" slot="start" aria-hidden="true" /> Recenter
       </ion-button>
       @if (hasOwn()) { <ion-button class="follow" size="small" fill="solid" (click)="follow()">Follow jeepney</ion-button> }
-      @if (failed()) { <ion-button class="retry" size="small" (click)="retry()">Retry map</ion-button> }
+      @if (failed() || basemapUnavailable()) { <ion-button class="retry" size="small" (click)="retry()">Retry map</ion-button> }
     </div>
+    @if (basemapUnavailable() && !failed()) {
+      <p class="map-error" role="status">Road background unavailable. Showing official route geometry and fresh tracker positions only.</p>
+    }
     @if (failed()) {
       <p class="map-error" role="status">The route map could not be displayed. The official route details remain available above.</p>
     }
@@ -89,6 +95,8 @@ export class StaticRouteMapComponent implements AfterViewInit, OnChanges, OnDest
   readonly vehicles = input<readonly MapVehicle[]>([]);
   protected readonly hasOwn = computed(() => this.vehicles().some(v => v.own));
   protected readonly failed = signal(false);
+  protected readonly basemapUnavailable = signal(false);
+  private loadTimer?: ReturnType<typeof setTimeout>;
 
   constructor() {
     addIcons({ locateOutline });
@@ -106,6 +114,7 @@ export class StaticRouteMapComponent implements AfterViewInit, OnChanges, OnDest
 
   ngOnDestroy(): void {
     this.destroyed = true;
+    clearTimeout(this.loadTimer);
     this.resizeObserver?.disconnect();
     cancelAnimationFrame(this.frame);
     this.map?.remove();
@@ -123,8 +132,9 @@ export class StaticRouteMapComponent implements AfterViewInit, OnChanges, OnDest
   }
 
   protected retry(): void {
-    this.resizeObserver?.disconnect(); this.map?.remove(); this.map = undefined; this.loaded = false;
-    this.failed.set(false); void this.initialize();
+    clearTimeout(this.loadTimer); cancelAnimationFrame(this.frame);
+    this.resizeObserver?.disconnect(); this.map?.remove(); this.map = undefined; this.loaded = false; this.rendered.clear();
+    this.basemapUnavailable.set(false); this.failed.set(false); void this.initialize();
   }
 
   private async initialize(): Promise<void> {
@@ -135,11 +145,26 @@ export class StaticRouteMapComponent implements AfterViewInit, OnChanges, OnDest
         return;
       }
       this.map = map;
-      map.once('load', () => {
-        if (!this.destroyed) { this.loaded = true; this.failed.set(false); this.renderRoute(); this.renderVehicles(); }
-      });
+      const draw = () => {
+        if (this.destroyed || this.map !== map || this.loaded) return;
+        clearTimeout(this.loadTimer);
+        try { this.loaded = true; this.failed.set(false); this.renderRoute(); this.renderVehicles(); }
+        catch { this.failed.set(true); }
+      };
+      const fallback = () => {
+        if (this.destroyed || this.map !== map || this.loaded || this.basemapUnavailable()) return;
+        clearTimeout(this.loadTimer);
+        this.basemapUnavailable.set(true);
+        try {
+          map.once('style.load', draw);
+          map.setStyle(routeOnlyStyle, {diff:false});
+          this.loadTimer = setTimeout(() => { if (!this.loaded && this.map === map) this.failed.set(true); }, 4000);
+        } catch { this.failed.set(true); }
+      };
+      map.once('load', draw);
       map.on?.('dragstart', () => { this.following = false; });
-      map.on?.('error', () => { if (!this.loaded) this.failed.set(true); });
+      map.on?.('error', fallback);
+      if (!this.loaded) this.loadTimer = setTimeout(fallback, 6000);
       if (typeof ResizeObserver !== 'undefined') {
         this.resizeObserver = new ResizeObserver(() => map.resize());
         this.resizeObserver.observe(this.container().nativeElement);
@@ -214,7 +239,7 @@ export class StaticRouteMapComponent implements AfterViewInit, OnChanges, OnDest
         map.addLayer({ id:'driver-vehicle-points', type:'circle', source:'driver-vehicles', paint:{
           'circle-color':['get','color'], 'circle-radius':['case',['get','own'],10,7], 'circle-stroke-color':['case',['get','own'],'#111827','#ffffff'], 'circle-stroke-width':3
         } });
-        map.addLayer({ id:'driver-vehicle-labels', type:'symbol', source:'driver-vehicles', layout:{
+        if (!this.basemapUnavailable()) map.addLayer({ id:'driver-vehicle-labels', type:'symbol', source:'driver-vehicles', layout:{
           'text-field':['get','plate'], 'text-size':12, 'text-offset':[0,1.5], 'text-font':['Noto Sans Regular']
         }, paint:{'text-color':'#111827','text-halo-color':'#ffffff','text-halo-width':2} });
       }

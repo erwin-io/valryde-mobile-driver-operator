@@ -100,6 +100,26 @@ describe('StaticRouteMapComponent', () => {
     expect(observe).not.toHaveBeenCalled();
   });
 
+  it('draws real geometry and measured positions on a labelled route-only fallback when tiles fail', async () => {
+    const events: Record<string, () => void> = {};
+    map['once'].mockImplementation((event: string, callback: () => void) => { events[event] = callback; });
+    map['on'] = vi.fn((event: string, callback: () => void) => { events[event] = callback; });
+    map['setStyle'] = vi.fn(() => events['style.load']?.());
+    const fixture = await render();
+    fixture.componentRef.setInput('vehicles', [{ id:'v1',plate:'TEST 123',color:'#123456',own:true,longitude:123.9,latitude:10.3,heading:0,fixTime:'2026-12-23T08:00:00Z'}]);
+    fixture.detectChanges();
+    events['error']();
+    fixture.detectChanges();
+    expect(map['setStyle']).toHaveBeenCalledWith(expect.objectContaining({sources:{}}), {diff:false});
+    expect(map['addSource']).toHaveBeenCalledWith('official-route', expect.anything());
+    expect(map['addSource']).toHaveBeenCalledWith('driver-vehicles', expect.objectContaining({data:expect.objectContaining({features:[expect.objectContaining({geometry:{type:'Point',coordinates:[123.9,10.3]}})]})}));
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Road background unavailable');
+    map['getSource'].mockReturnValue(source);
+    fixture.componentRef.setInput('vehicles', []);
+    fixture.detectChanges();
+    expect(source.setData).toHaveBeenCalledWith({type:'FeatureCollection',features:[]});
+  });
+
   it('keeps route details usable when MapLibre initialization fails', async () => {
     const fixture = await render(async () => Promise.reject(new Error('WebGL unavailable')));
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('official route details remain available');
