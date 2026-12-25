@@ -6,6 +6,7 @@ import { of, Subject, throwError } from 'rxjs';
 
 import { FleetApiService } from "../../../core/fleet-api.service";
 import type { EffectiveRouteDirection, Jeepney, TransitRoute } from "../../../core/fleet.models";
+import type { DriverLiveContext } from '../driver-live-context';
 import { DriverTrackingService } from "../driver-tracking.service";
 import { SessionService } from "../../../core/session.service";
 import { DriverRouteMapPage } from './driver-route-map.page';
@@ -212,6 +213,73 @@ describe('DriverRouteMapPage (D03/D04)', () => {
     expect(text()).toContain('no longer available');
     expect(text()).not.toContain('ABC 123');
     expect(api.getRoute).not.toHaveBeenCalled();
+  });
+
+  it('rechecks a same-ID direction on foreground and network recovery without stale route guidance', async () => {
+    const { fixture, settle, text } = await render();
+    const page = fixture.componentInstance as unknown as { state(): string; routeView(): {coordinates: [number, number][]}|null; compliance(): string };
+    const changed = effective({ direction: {
+      ...effective().direction, updatedAt: '2026-12-25T12:00:00Z',
+      geometry: { type: 'LineString', coordinates: [[123.8,10.3],[123.9,10.4]] },
+      destinationName: 'New destination',
+    }});
+    api.effectiveRoute.mockReturnValue(of(changed));
+    api.getRoute.mockReturnValue(of(transitRoute(changed)));
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    try {
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(page.routeView()).toBeNull();
+      expect(page.compliance()).toBe('Route compliance unknown');
+      hidden.mockReturnValue(false);
+      document.dispatchEvent(new Event('visibilitychange'));
+      // Coalesce an online event while the foreground request is in flight.
+      window.dispatchEvent(new Event('online'));
+      await settle();
+      expect(api.effectiveRoute).toHaveBeenCalledTimes(2);
+      expect(page.routeView()?.coordinates).toEqual(changed.direction.geometry.coordinates);
+      expect(text()).toContain('New destination');
+      window.dispatchEvent(new Event('online'));
+      await settle();
+      expect(api.effectiveRoute).toHaveBeenCalledTimes(3);
+    } finally { hidden.mockRestore(); }
+  });
+
+  it('does not present a compliance status from a fix predating the current direction revision', async () => {
+    const { fixture } = await render();
+    const page = fixture.componentInstance as unknown as { live: DriverLiveContext; compliance(): string };
+    const point = {
+      jeepneyId: 'j-1', directionId: 'direction-1', routeCompliance: 'ON_ROUTE' as const,
+      availableUntil: '2026-12-25T12:01:00Z',
+      position: { latitude: 10.3, longitude: 123.9, heading: 0, fixTime: '2026-10-21T12:00:00Z' },
+    };
+    page.live.own.set({ status: 'available', vehicles: [point] });
+    expect(page.compliance()).toBe('Route compliance unknown');
+    page.live.own.set({ status: 'available', vehicles: [{ ...point, position: {...point.position, fixTime: '2026-12-25T12:00:00Z'} }] });
+    expect(page.compliance()).toBe('On route');
+    fixture.destroy();
+  });
+
+  it('does not display a mixed route revision if activation races the two route reads', async () => {
+    const { fixture, settle, text } = await render();
+    const changed = effective({ direction: { ...effective().direction, updatedAt: '2026-12-25T12:00:00Z', destinationName: 'New destination' } });
+    api.effectiveRoute.mockReturnValueOnce(of(effective())).mockReturnValueOnce(of(changed));
+    api.getRoute.mockReturnValue(of(transitRoute(changed)));
+    const page = fixture.componentInstance as unknown as { revalidateRoute(): Promise<void> };
+    await page.revalidateRoute();
+    await settle();
+    expect(api.effectiveRoute).toHaveBeenCalledTimes(3);
+    expect(text()).toContain('New destination');
+  });
+
+  it('suppresses the old route if the assigned vehicle becomes inactive on recovery', async () => {
+    const { fixture, settle, text } = await render();
+    api.listJeepneys.mockReturnValue(of([jeepney({ status: 'INACTIVE' })]));
+    const page = fixture.componentInstance as unknown as { revalidateRoute(): Promise<void> };
+    await page.revalidateRoute();
+    await settle();
+    expect(text()).toContain('Vehicle is not active');
+    expect(text()).not.toContain('Carbon – Lahug');
+    expect(api.effectiveRoute).toHaveBeenCalledOnce();
   });
 
   it('makes a pending route response inert when the page is destroyed', async () => {

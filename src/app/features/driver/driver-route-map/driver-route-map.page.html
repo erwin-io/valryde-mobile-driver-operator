@@ -1,5 +1,7 @@
 
-    <ion-header class="ion-no-border"><ion-toolbar><ion-title>Official Route</ion-title></ion-toolbar></ion-header>
+    <ion-header class="ion-no-border"><ion-toolbar><ion-title>Official Route</ion-title>
+      <ion-buttons slot="end"><ion-button [disabled]="state() === 'loading' || vehiclesLoading()" aria-label="Refresh official route" (click)="revalidateRoute()"><ion-icon slot="icon-only" name="refresh-outline" aria-hidden="true"/></ion-button></ion-buttons>
+    </ion-toolbar></ion-header>
     <ion-content class="page-content">
       <main class="page-stack">
 
