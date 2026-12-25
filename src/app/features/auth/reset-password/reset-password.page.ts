@@ -14,6 +14,7 @@ import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { firstValueFrom } from 'rxjs';
 
 import { apiErrorMessage } from "../../../core/api-error";
+import { newPasswordValidators } from "../../../core/password-validation";
 import { AuthApiService } from "../../../core/auth-api.service";
 
 const passwordsMatch = (group: AbstractControl): ValidationErrors | null =>
@@ -50,7 +51,7 @@ export class ResetPasswordPage {
     {
       password: new FormControl('', {
         nonNullable: true,
-        validators: [Validators.required, Validators.minLength(12), Validators.maxLength(128)],
+        validators: newPasswordValidators,
       }),
       confirm: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     },

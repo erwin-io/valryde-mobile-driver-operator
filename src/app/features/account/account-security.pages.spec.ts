@@ -88,12 +88,18 @@ describe('Account security pages', () => {
   });
 
   describe('ChangePasswordPage (S12)', () => {
-    const change = { current: 'current-password-1', next: 'brand-new-password', confirm: 'brand-new-password' };
+    const change = { current: 'x', next: '12345678', confirm: '12345678' };
 
     it('blocks mismatched confirmation and an unchanged password', async () => {
       const { submit } = await render(ChangePasswordPage);
       await submit({ ...change, confirm: 'something-else-123' });
       await submit({ current: change.current, next: change.current, confirm: change.current });
+      expect(api.changePassword).not.toHaveBeenCalled();
+    });
+
+    it.each(['1234567', 'x'.repeat(129)])('blocks invalid new password length', async (password) => {
+      const { submit } = await render(ChangePasswordPage);
+      await submit({ ...change, next: password, confirm: password });
       expect(api.changePassword).not.toHaveBeenCalled();
     });
 

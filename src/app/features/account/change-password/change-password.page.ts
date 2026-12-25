@@ -14,12 +14,13 @@ import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { firstValueFrom } from 'rxjs';
 
 import { apiErrorMessage } from "../../../core/api-error";
+import { newPasswordValidators } from "../../../core/password-validation";
 import { AuthApiService } from "../../../core/auth-api.service";
 import { workspaceFor } from "../../../core/role.guard";
 import { SessionService } from "../../../core/session.service";
 
 const password = () =>
-  new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(12), Validators.maxLength(128)] });
+  new FormControl('', { nonNullable: true, validators: newPasswordValidators });
 const newPasswordRules = (group: AbstractControl): ValidationErrors | null => {
   const { current, next, confirm } = group.value as { current: string; next: string; confirm: string };
   if (next !== confirm) return { mismatch: true };
@@ -54,7 +55,7 @@ export class ChangePasswordPage {
   protected readonly submitting = signal(false);
   protected readonly failure = signal<string | null>(null);
   protected readonly form = new FormGroup(
-    { current: password(), next: password(), confirm: new FormControl('', { nonNullable: true, validators: [Validators.required] }) },
+    { current: new FormControl('', { nonNullable: true, validators: [Validators.required] }), next: password(), confirm: new FormControl('', { nonNullable: true, validators: [Validators.required] }) },
     { validators: newPasswordRules },
   );
 

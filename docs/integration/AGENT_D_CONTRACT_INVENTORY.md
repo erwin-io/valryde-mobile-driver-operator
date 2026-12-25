@@ -20,7 +20,7 @@ A route existing is not permission. The **Ownership** column is what the service
 |---|---|---|---|---|---|---|
 | Current profile | `GET /auth/me` | any verified active | self | — → `{user}` | `401 AUTH_REQUIRED` (bad/expired token) · `401 SESSION_REVOKED` (credentials changed, disabled, unverified) | Yes |
 | Edit profile | `PATCH /auth/me` | any verified active | self | `{displayName: 1–120}` → `{user}` | Only the display name; trimmed server-side | Yes |
-| Change password | `POST /auth/me/change-password` | any verified active | self | `{currentPassword, newPassword: 12–128}` → `204` | `401 INVALID_CREDENTIALS` on a wrong current password. On success **all sessions are revoked** and `credentials_version` is bumped | Yes |
+| Change password | `POST /auth/me/change-password` | any verified active | self | `{currentPassword, newPassword: 8–128}` → `204` | `401 INVALID_CREDENTIALS` on a wrong current password. On success **all sessions are revoked** and `credentials_version` is bumped | Yes |
 | Request email change | `POST /auth/me/change-email` | any verified active | self | `{email}` → `202 {message}` | `409 CONFLICT` (same or in use) · `503 EMAIL_DELIVERY_UNAVAILABLE` | Yes, with Mailpit |
 | Confirm email change | `POST /auth/confirm-email-change` | public | token | `{token: 20–512}` → `{user}` | `400 INVALID_CHALLENGE`. On success **all sessions are revoked** | Yes, with Mailpit (`APP_EMAIL_CHANGE_URL`) |
 | Verify / resend / forgot / reset / login / refresh / logout | `/auth/*` | public | — | as in PR #2 | unchanged | Yes |

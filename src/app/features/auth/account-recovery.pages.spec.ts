@@ -109,13 +109,13 @@ describe('Account recovery pages', () => {
     });
 
     it('blocks passwords shorter than the Agent A minimum', async () => {
-      await submit('short', 'short');
+      await submit('1234567', '1234567');
       expect(api.resetPassword).not.toHaveBeenCalled();
     });
 
     it('resets with the link token and confirms', async () => {
-      const { text, navigate } = await submit('new-password-123', 'new-password-123');
-      expect(api.resetPassword).toHaveBeenCalledWith('reset-token-value-12345', 'new-password-123');
+      const { text, navigate } = await submit('12345678', '12345678');
+      expect(api.resetPassword).toHaveBeenCalledWith('reset-token-value-12345', '12345678');
       expect(navigate).toHaveBeenCalledWith([], expect.objectContaining({ replaceUrl: true }));
       expect(text()).toContain('Password updated');
     });

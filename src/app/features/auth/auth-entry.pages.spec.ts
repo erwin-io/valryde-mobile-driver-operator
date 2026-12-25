@@ -152,13 +152,13 @@ describe('Authentication entry pages', () => {
       api = { register: vi.fn(() => of({ message: 'Check your email' })) };
     });
 
-    const submit = async (role: MobileRole) => {
+    const submit = async (role: MobileRole, password = '12345678') => {
       const rendered = render(RegisterPage, [{ provide: AuthApiService, useValue: api }]);
       const page = rendered.fixture.componentInstance as unknown as {
         form: { setValue(value: { role: MobileRole; displayName: string; email: string; password: string; confirm: string }): void };
         submit(): Promise<void>;
       };
-      page.form.setValue({ role, displayName: '  Mobile User  ', email: 'user@example.test', password: 'valid-password-123', confirm:'valid-password-123' });
+      page.form.setValue({ role, displayName: '  Mobile User  ', email: 'user@example.test', password, confirm:password });
       await page.submit();
       rendered.fixture.detectChanges();
       return rendered;
@@ -171,11 +171,21 @@ describe('Authentication entry pages', () => {
       await page.submit(); expect(api.register).not.toHaveBeenCalled();
     });
 
+    it.each(['1234567', 'x'.repeat(129), '😀'.repeat(7), '😀'.repeat(129)])('blocks invalid new password length', async (password) => {
+      await submit('DRIVER', password);
+      expect(api.register).not.toHaveBeenCalled();
+    });
+
     it.each(['DRIVER', 'OPERATOR'] as const)('registers the selected %s role without inventing association state', async (role) => {
       const { text } = await submit(role);
-      expect(api.register).toHaveBeenCalledWith({ role, displayName: 'Mobile User', email: 'user@example.test', password: 'valid-password-123' });
+      expect(api.register).toHaveBeenCalledWith({ role, displayName: 'Mobile User', email: 'user@example.test', password: '12345678' });
       expect(text()).toContain('Check your email');
       expect(text()).toContain("Didn't get the email?");
+    });
+
+    it.each(['😀'.repeat(8), '😀'.repeat(128)])('accepts Unicode code point length without altering the password', async (password) => {
+      await submit('DRIVER', password);
+      expect(api.register).toHaveBeenCalledWith(expect.objectContaining({ password }));
     });
 
     it.each([

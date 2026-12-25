@@ -22,6 +22,7 @@ import { SessionService, NoMobileRoleError } from "../../../core/session.service
 import { homeFor } from "../../../core/role.guard";
 import { apiErrorMessage } from "../../../core/api-error";
 import type { MobileRole } from "../../../core/auth.models";
+import { newPasswordValidators } from "../../../core/password-validation";
 import { AuthApiService } from "../../../core/auth-api.service";
 
 @Component({
@@ -62,7 +63,7 @@ export class RegisterPage {
     role: new FormControl<MobileRole>('DRIVER', { nonNullable: true }),
     displayName: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(120), Validators.pattern(/\S/)] }),
     email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email] }),
-    password: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(12), Validators.maxLength(128)] }),
+    password: new FormControl('', { nonNullable: true, validators: newPasswordValidators }),
     confirm: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
   }, { validators: (group: AbstractControl) => group.get('password')?.value === group.get('confirm')?.value ? null : { mismatch: true } });
 

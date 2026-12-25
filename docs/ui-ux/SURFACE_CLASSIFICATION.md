@@ -31,7 +31,7 @@
 | S05 | Operator registration | COMP | — | Built | Operator mode of S03. |
 | S06 | Verify email | PAGE | — | Built (account slice) | Link token read once and stripped from the URL; resend form. |
 | S07 | Forgot password | PAGE | — | Built (account slice) | Enumeration-resistant server message shown verbatim. |
-| S08 | Reset password | PAGE | — | Built (account slice) | Link token stripped from URL; 12–128 and confirmation checks. |
+| S08 | Reset password | PAGE | — | Built (account slice) | Link token stripped from URL; 8–128 and confirmation checks. |
 | S09 | Role context chooser | PAGE | — | Built | Multi-role accounts only; offers only server-granted roles. |
 | S10 | Account | PAGE | — | Built (account slice) | Server profile via `GET /auth/me` on every visit; workspace switch; device persistence status. |
 | S11 | Edit profile | PAGE | — | Built (account security) | `PATCH /auth/me` display name only. |
