@@ -1,7 +1,7 @@
 import { IonIcon } from '@ionic/angular/ion-icon';
 import { addIcons } from 'ionicons';
 import { informationCircleOutline, warningOutline } from 'ionicons/icons';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, type OnDestroy } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -27,7 +27,8 @@ import { firstValueFrom } from 'rxjs';
 
 import { apiErrorCode, apiErrorMessage } from "../../../core/api-error";
 import { FleetApiService } from "../../../core/fleet-api.service";
-import type { DriverDirectoryEntry, EffectiveRoute, GpsSetupRequest, Jeepney, VehicleApplication } from "../../../core/fleet.models";
+import type { DriverDirectoryEntry, EffectiveRoute, GpsSetupRequest, Jeepney, VehicleApplication, RouteChangeRequest } from "../../../core/fleet.models";
+import { RouteChangeTaskComponent, type RouteChangeContext } from "../route-change-task/route-change-task.component";
 import { statusLabel, statusTone } from "../../../shared/fleet-status";
 import { StatePanelComponent } from "../../../shared/state-panel/state-panel.component";
 import { StatusPillComponent } from "../../../shared/status-pill/status-pill.component";
@@ -59,6 +60,7 @@ type RouteState = { kind: 'loading' } | { kind: 'none' } | { kind: 'conflict' } 
     IonTextarea,
     IonTitle,
     IonToolbar,
+    RouteChangeTaskComponent,
     StatePanelComponent,
     StatusPillComponent,
   ],
@@ -66,17 +68,27 @@ type RouteState = { kind: 'loading' } | { kind: 'none' } | { kind: 'conflict' } 
   styleUrls: ["./jeepney-detail.page.scss", "../../../shared/styles/record-detail.scss"],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class JeepneyDetailPage {
+export class JeepneyDetailPage implements OnDestroy {
   private readonly api = inject(FleetApiService);
   private entered = false;
+  private visible = true;
   private loadEpoch = 0;
   private driversEpoch = 0;
+  private routeEpoch = 0;
+  private requestEpoch = 0;
   protected readonly jeepneyId = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
   protected readonly loading = signal(true);
   protected readonly loadError = signal<string | null>(null);
   protected readonly jeepney = signal<Jeepney | null>(null);
   protected readonly application = signal<VehicleApplication | null>(null);
   protected readonly route = signal<RouteState>({ kind: 'loading' });
+  protected readonly routeRequest = signal<RouteChangeRequest | null>(null);
+  protected readonly routeRequestLoading = signal(true);
+  protected readonly routeRequestError = signal<string | null>(null);
+  protected readonly routeChangeContext = signal<RouteChangeContext | null>(null);
+  protected readonly canChangeRoute = computed(() => this.route().kind === 'route' &&
+    (this.jeepney()?.status === 'APPROVED' || this.jeepney()?.status === 'ACTIVE') &&
+    !this.routeRequestLoading() && !this.routeRequestError() && this.routeRequest()?.status !== 'PENDING');
   protected readonly gps = signal<GpsSetupRequest | null>(null);
   protected readonly gpsForm = new FormGroup({
     contactName: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/.*\S.*/), Validators.maxLength(120)] }),
@@ -118,8 +130,60 @@ export class JeepneyDetailPage {
   }
 
   ionViewWillEnter(): void {
+    this.visible = true;
     if (this.entered) void this.load();
     this.entered = true;
+  }
+
+  ionViewWillLeave(): void {
+    this.visible = false;
+    ++this.loadEpoch;
+    ++this.driversEpoch;
+    ++this.routeEpoch;
+    ++this.requestEpoch;
+    this.routeChangeContext.set(null);
+  }
+
+  ngOnDestroy(): void { this.ionViewWillLeave(); }
+
+  protected openRouteChange(): void {
+    const state = this.route(), jeepney = this.jeepney();
+    if (!this.visible || !this.canChangeRoute() || state.kind !== 'route' || !jeepney) return;
+    this.routeChangeContext.set({
+      target: { jeepneyId: jeepney.id }, targetLabel: jeepney.plateNo,
+      currentRouteId: state.route.routeId, currentRouteCode: state.route.route.routeCode,
+    });
+  }
+
+  protected closeRouteChange(): void {
+    if (!this.routeChangeContext()) return;
+    this.routeChangeContext.set(null);
+    this.refreshRouteStatus();
+  }
+
+  protected routeChangeSubmitted(request: RouteChangeRequest): void {
+    if (!this.visible) return;
+    this.routeChangeContext.set(null);
+    this.routeRequest.set(request);
+    void this.loadRouteRequests();
+  }
+
+  protected refreshRouteStatus(): void {
+    if (!this.visible || this.routeRequestLoading() || this.route().kind === 'loading') return;
+    void this.loadRoute();
+    void this.loadRouteRequests();
+  }
+
+  protected async loadRouteRequests(): Promise<void> {
+    const epoch = ++this.requestEpoch;
+    this.routeRequestLoading.set(true);
+    this.routeRequestError.set(null);
+    try {
+      const result = await firstValueFrom(this.api.listRouteChanges({ jeepneyId: this.jeepneyId, page: 1, pageSize: 1 }));
+      if (epoch === this.requestEpoch) this.routeRequest.set(result.requests[0] ?? null);
+    } catch (error: unknown) {
+      if (epoch === this.requestEpoch) this.routeRequestError.set(apiErrorMessage(error, 'Route change requests could not be checked.'));
+    } finally { if (epoch === this.requestEpoch) this.routeRequestLoading.set(false); }
   }
 
   protected async load(): Promise<void> {
@@ -140,6 +204,7 @@ export class JeepneyDetailPage {
       this.gps.set(newest(gpsRequests.filter((r) => r.jeepneyId === this.jeepneyId)));
       if (jeepney) {
         void this.loadRoute();
+        void this.loadRouteRequests();
         void this.loadDrivers();
       }
     } catch (error: unknown) {
@@ -213,14 +278,14 @@ export class JeepneyDetailPage {
   }
 
   private async loadRoute(): Promise<void> {
-    const epoch = this.loadEpoch;
+    const epoch = ++this.routeEpoch;
     this.route.set({ kind: 'loading' });
     try {
       const route = await firstValueFrom(this.api.effectiveRoute(this.jeepneyId));
-      if (epoch !== this.loadEpoch) return;
+      if (epoch !== this.routeEpoch) return;
       this.route.set(route ? { kind: 'route', route } : { kind: 'none' });
     } catch (error: unknown) {
-      if (epoch !== this.loadEpoch) return;
+      if (epoch !== this.routeEpoch) return;
       this.route.set(
         apiErrorCode(error) === 'ROUTE_ASSIGNMENT_CONFLICT'
           ? { kind: 'conflict' }

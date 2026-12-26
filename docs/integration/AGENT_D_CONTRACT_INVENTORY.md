@@ -60,8 +60,8 @@ A route existing is not permission. The **Ownership** column is what the service
 | Submit GPS setup request | `POST /gps-setup-requests` | DRIVER, OPERATOR | application's jeepney in scope | `{vehicleApplicationId}` → `201 {request}` | `409 VEHICLE_NOT_APPROVED` unless the application is `APPROVED` · `409 CONFLICT` duplicate · `404` | Partly: approval needs an Admin (**owner gate**) |
 | Status / mapping / verification | `/admin/gps-setup-requests/*` | ADMIN | — | — | **Admin-only**; installation and mapping are never asserted by Agent D | — |
 | Official routes | `GET /transit-routes?q&page&pageSize`, `GET /transit-routes/{id}` | public | — | `{routes[], pagination}` / `{route}` with `directions[]` (GeoJSON `[lon, lat]`) | Only `ACTIVE` routes are listed | Yes (read-only) |
-| Assign route | `POST /route-assignments` | **OPERATOR only** | target jeepney or group must be own | `{routeId, jeepneyId or groupId}` → `201 {assignment}` | Exactly one target. `409 ROUTE_NOT_APPROVED` (route not ACTIVE) · `409 ROUTE_ASSIGNMENT_CONFLICT`. **Replaces** the active assignment; there is no unassign | Yes, only if an ACTIVE route exists in the dev DB |
-| Route change request | — | — | — | — | **Absent (G7)**; stays gated | — |
+| Assign route | `POST /route-assignments` | **OPERATOR only** | target jeepney or group must be own | `{routeId, jeepneyId or groupId}` → `201 {assignment}` | Exactly one target. `409 ROUTE_NOT_APPROVED` (route not ACTIVE) · `409 ROUTE_ASSIGNMENT_CONFLICT`. First assignment or idempotent same route only; 409 ROUTE_CHANGE_REQUEST_REQUIRED for a different current route | Yes, only if an ACTIVE route exists in the dev DB |
+| Route change request | `POST /route-change-requests`; `GET /route-change-requests` (owner-scoped filters), `POST /route-change-requests/{id}/withdraw` | OPERATOR | Exactly one owned Jeepney or group, active current assignment and a different active route | `{routeId,jeepneyId or groupId,reason?}` → `{request}` | Admin approval must precede any change to current route; pending duplicate rejected, current route remains active. | Cloud fixture; hosted verification with matching API pending |
 
 ## D5 — Shell data (checklists 39, 47, partial)
 
@@ -86,5 +86,5 @@ A route existing is not permission. The **Ownership** column is what the service
 - **G2:** no group membership read or remove.
 - **G3:** no active-assignment marker for Drivers.
 - **G4:** no driver unassign.
-- **G7:** no route-change requests.
+- **G7:** assignment change review implemented against the new route-level contract; hosted verification requires matching API release.
 - **Agent B:** all tracking, latest state, compliance and realtime.

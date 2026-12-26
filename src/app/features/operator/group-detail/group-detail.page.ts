@@ -102,7 +102,7 @@ export class GroupDetailPage implements OnDestroy {
   protected readonly removal = signal<GroupMember | null>(null);
   protected readonly removalMessage = computed(() => {
     const member = this.removal();
-    return member ? `Remove ${member.memberType === 'DRIVER' ? member.displayName : member.plateNo} from this group? Vehicle route inheritance may change when a jeepney is removed.` : '';
+    return member ? (member.memberType === 'DRIVER' ? `Remove ${member.displayName} from this group?` : `Remove ${member.plateNo} from this group? If the jeepney already has a route, removing it does not cancel that route. Further route changes require Admin approval.`) : '';
   });
   protected readonly removalButtons = [
     { text: 'Cancel', role: 'cancel' },

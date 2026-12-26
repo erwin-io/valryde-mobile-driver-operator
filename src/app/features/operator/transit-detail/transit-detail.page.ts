@@ -21,7 +21,8 @@ import { firstValueFrom } from 'rxjs';
 
 import { apiErrorCode, apiErrorMessage } from "../../../core/api-error";
 import { FleetApiService } from "../../../core/fleet-api.service";
-import type { RouteAssignmentTarget, TransitRoute } from "../../../core/fleet.models";
+import type { RouteAssignmentTarget, RouteChangeRequest, TransitRoute } from "../../../core/fleet.models";
+import { RouteChangeTaskComponent, type RouteChangeContext } from "../route-change-task/route-change-task.component";
 import { StatePanelComponent } from "../../../shared/state-panel/state-panel.component";
 
 interface TargetOption {
@@ -48,6 +49,7 @@ interface TargetOption {
     IonSpinner,
     IonTitle,
     IonToolbar,
+    RouteChangeTaskComponent,
     StatePanelComponent,
   ],
   templateUrl: './transit-detail.page.html',
@@ -69,6 +71,7 @@ export class TransitDetailPage implements OnDestroy {
   protected readonly route = signal<TransitRoute | null>(null);
   protected readonly options = signal<TargetOption[]>([]);
   protected readonly picking = signal<TransitRoute | null>(null);
+  protected readonly routeChangeContext = signal<RouteChangeContext | null>(null);
   protected readonly alertInputs = signal<{ type: 'radio'; label: string; value: string; checked: boolean }[]>([]);
   protected readonly assigning = signal(false);
   protected readonly notice = signal<string | null>(null);
@@ -94,6 +97,7 @@ export class TransitDetailPage implements OnDestroy {
     ++this.viewEpoch;
     ++this.loadEpoch;
     this.picking.set(null);
+    this.routeChangeContext.set(null);
     this.alertInputs.set([]);
     this.notice.set(null);
   }
@@ -145,6 +149,10 @@ export class TransitDetailPage implements OnDestroy {
       this.notice.set(`${option.label} now uses ${route.routeCode}.`);
     } catch (error: unknown) {
       if (epoch !== this.viewEpoch) return;
+      if (apiErrorCode(error) === 'ROUTE_CHANGE_REQUEST_REQUIRED') {
+        this.routeChangeContext.set({ target: option.target, targetLabel: option.label, proposedRoute: route });
+        return;
+      }
       this.noticeIsError.set(true);
       this.notice.set(
         apiErrorCode(error) === 'ROUTE_ASSIGNMENT_CONFLICT'
@@ -155,4 +163,11 @@ export class TransitDetailPage implements OnDestroy {
       this.assigning.set(false);
     }
   }
+  protected routeChangeSubmitted(request: RouteChangeRequest): void {
+    if (!this.visible) return;
+    this.routeChangeContext.set(null);
+    this.noticeIsError.set(false);
+    this.notice.set(`Requested ${request.currentRouteCode} → ${request.routeCode} for Admin review. Current route remains active.`);
+  }
+
 }

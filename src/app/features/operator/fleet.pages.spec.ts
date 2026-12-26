@@ -10,7 +10,7 @@ import { SessionService } from "../../core/session.service";
 import { TokenStoreService } from "../../core/token-store.service";
 import { OperatorTrackingService } from './operator-tracking.service';
 import { FleetApiService } from "../../core/fleet-api.service";
-import type { DriverDirectoryEntry, FleetGroup, GpsSetupRequest, Jeepney, TransitRoute, VehicleApplication } from "../../core/fleet.models";
+import type { DriverDirectoryEntry, FleetGroup, GpsSetupRequest, Jeepney, TransitRoute, VehicleApplication, RouteChangeRequest } from "../../core/fleet.models";
 import { DriversPage } from "./drivers/drivers.page";
 import { FleetHubPage } from "./fleet-hub/fleet-hub.page";
 import { GroupDetailPage } from "./group-detail/group-detail.page";
@@ -22,6 +22,7 @@ import { JeepneysPage } from "./jeepneys/jeepneys.page";
 import { OperatorDashboardPage } from "./operator-dashboard/operator-dashboard.page";
 import { RequestsPage } from "./requests/requests.page";
 import { TransitDetailPage } from "./transit-detail/transit-detail.page";
+import { RouteChangeTaskComponent, type RouteChangeContext } from "./route-change-task/route-change-task.component";
 import { TransitsPage } from "./transits/transits.page";
 
 const jeepney = (over: Partial<Jeepney> = {}): Jeepney => ({
@@ -103,6 +104,12 @@ const transitRoute: TransitRoute = {
     { id: 'd-1', routeId: 'r-1', directionLabel: 'Southbound', originName: 'Cubao', destinationName: 'Quiapo', geometry: { type: 'LineString', coordinates: [] }, corridorM: 100, status: 'ACTIVE', createdAt: '', updatedAt: '' },
   ],
 };
+const routeChange = (over: Partial<RouteChangeRequest> = {}): RouteChangeRequest => ({
+  id: 'rc-1', operatorId: 'op-1', submittedByUserId: 'u-1', submittedByName: 'Fixture', jeepneyId: 'j-2', groupId: null,
+  currentAssignmentId: 'a-1', currentRouteId: 'current-route', routeId: 'r-1', reason: null, status: 'PENDING', reviewNotes: null,
+  reviewedByUserId: null, reviewedAt: null, approvedAssignmentId: null, createdAt: '', updatedAt: '', currentRouteCode: '01K', routeCode: 'T101',
+  jeepneyPlateNo: 'XYZ 789', groupName: null, operatorName: 'Fixture operator', ...over,
+});
 const rejected = (status: number, code: string, message = code) =>
   throwError(() => new HttpErrorResponse({ status, error: { error: { code, message } } }));
 
@@ -196,7 +203,7 @@ describe('Operator fleet pages', () => {
       associateDriver: vi.fn(() => of({driverId:'d-1'})),
       unassignDriver: vi.fn(() => of({active:false})),
       listRouteChanges: vi.fn(() => of({requests:[],pagination:{page:1,pageSize:50,total:0,totalPages:0}})),
-      createRouteChange: vi.fn(() => of({id:'rc-1'})),
+      createRouteChange: vi.fn(() => of(routeChange())),
       withdrawRouteChange: vi.fn(() => of({id:'rc-1',status:'WITHDRAWN'})),
 
     };
@@ -244,27 +251,22 @@ describe('Operator fleet pages', () => {
       expect(page.memberMessage()).toBeNull();
     });
 
-    it('closes the request editor and leaves no draft or late error on a different view', async () => {
-      const pending = new Subject<unknown>();
+    it('closes the assignment change task when context is removed and ignores late mutation failure', async () => {
+      const pending = new Subject<RouteChangeRequest>();
       api.createRouteChange.mockReturnValue(pending);
-      const { fixture } = await render(RequestsPage);
-      const page = fixture.componentInstance as unknown as {
-        openEditor(): void; submitRouteChange(): Promise<void>; ionViewWillLeave(): void;
-        form: { patchValue(value: object): void; getRawValue(): { title: string } };
-        editorOpen(): boolean; canDismissEditor(): Promise<boolean>; submitError(): string | null;
-      };
-      page.openEditor();
-      page.form.patchValue({ title: 'Fixture route', description: 'A sufficiently detailed fixture proposal' });
-      const work = page.submitRouteChange();
-      expect(await page.canDismissEditor()).toBe(false);
-      page.ionViewWillLeave();
-      expect(page.editorOpen()).toBe(false);
-      expect(await page.canDismissEditor()).toBe(true);
-      expect(page.form.getRawValue().title).toBe('');
+      const context: RouteChangeContext = { target: { jeepneyId: 'j-2' }, targetLabel: 'XYZ 789', currentRouteId: 'current-route', currentRouteCode: '01K', proposedRoute: transitRoute };
+      const {fixture,settle}=await render(RouteChangeTaskComponent,{}, {context});
+      const page = fixture.componentInstance as unknown as { submit():Promise<void>; saving():boolean; canDismiss():Promise<boolean>; error():string|null };
+      const work=page.submit();
+      expect(await page.canDismiss()).toBe(false);
+      fixture.componentRef.setInput('context',null);
+      fixture.detectChanges(); await settle();
+      expect(await page.canDismiss()).toBe(true);
       pending.error(new Error('Late failure'));
       await work;
-      expect(page.submitError()).toBeNull();
+      expect(page.error()).toBeNull();
     });
+
   });
 
   describe('DriversPage (O08)', () => {
@@ -578,6 +580,14 @@ describe('Operator fleet pages', () => {
       expect(text()).toContain('Remove');
     });
 
+    it('explains that removing a jeepney preserves its current route and later changes require review', async () => {
+      const {fixture}=await render(GroupDetailPage,{id:'g-1'});
+      const page=fixture.componentInstance as unknown as {requestRemoval(member:unknown):void;removalMessage():string};
+      page.requestRemoval({memberType:'JEEPNEY',jeepneyId:'j-1',plateNo:'ABC 123',colorHex:'#0054e9',status:'ACTIVE',activeDriverId:null,joinedAt:''});
+      expect(page.removalMessage()).toContain('does not cancel that route');
+      expect(page.removalMessage()).toContain('Admin approval');
+    });
+
     it('adds a Driver and jeepney with their business IDs', async () => {
       const { fixture, settle, text } = await render(GroupDetailPage, { id: 'g-1' });
       const page = fixture.componentInstance as unknown as {
@@ -734,15 +744,51 @@ describe('Operator fleet pages', () => {
     });
   });
 
-  describe('Route change proposals', () => {
-    it('submits a text-only new route without touching official routes', async () => {
-      const {fixture}=await render(RequestsPage);
-      const page=fixture.componentInstance as unknown as {openEditor():void;form:{patchValue(v:object):void};submitRouteChange():Promise<void>};
-      page.openEditor();
-      page.form.patchValue({title:'New terminal route',description:'Connect these two terminals for commuters'});
-      await page.submitRouteChange();
-      expect(api.createRouteChange).toHaveBeenCalledWith({requestType:'ADD_ROUTE',title:'New terminal route',description:'Connect these two terminals for commuters'});
+  describe('Permanent assignment change requests', () => {
+    const context: RouteChangeContext = { target: { jeepneyId: 'j-2' }, targetLabel: 'XYZ 789', currentRouteId: 'current-route', currentRouteCode: '01K' };
+    const active = { ...transitRoute, directions: transitRoute.directions.map(d=>({...d,status:'ACTIVE' as const})) };
+    it('loads active alternatives, submits target route and reason without mutating assignment', async () => {
+      api.listRoutes.mockReturnValue(of({routes:[active,{...active,id:'current-route'},{...active,id:'inactive',status:'INACTIVE'}],pagination:{page:1,pageSize:20,total:3,totalPages:1}}));
+      const {fixture}=await render(RouteChangeTaskComponent,{}, {context});
+      const page=fixture.componentInstance as unknown as {routes():TransitRoute[];select(id:string):void;reason:{set(value:string):void};submit():Promise<void>};
+      expect(page.routes().map(r=>r.id)).toEqual(['r-1']);
+      page.select('r-1');page.reason.set('a'.repeat(2001));await page.submit();
+      expect(api.createRouteChange).not.toHaveBeenCalled();
+      page.reason.set('  New route reason  ');await page.submit();
+      expect(api.createRouteChange).toHaveBeenCalledWith({jeepneyId:'j-2',routeId:'r-1',reason:'New route reason'});
       expect(api.assignRoute).not.toHaveBeenCalled();
+    });
+    it('blocks a duplicate pending request and does not fetch the catalogue',async()=>{
+      api.listRouteChanges.mockReturnValue(of({requests:[routeChange()],pagination:{page:1,pageSize:1,total:1,totalPages:1}}));
+      const {fixture}=await render(RouteChangeTaskComponent,{}, {context});
+      const page=fixture.componentInstance as unknown as {existing():RouteChangeRequest|null;submit():Promise<void>};
+      expect(page.existing()?.status).toBe('PENDING');await page.submit();
+      expect(api.listRoutes).not.toHaveBeenCalled();expect(api.createRouteChange).not.toHaveBeenCalled();
+    });
+    it('shows no alternative and never submits a current or inactive route',async()=>{
+      api.listRoutes.mockReturnValue(of({routes:[{...active,id:'current-route'},{...active,status:'INACTIVE'}],pagination:{page:1,pageSize:20,total:2,totalPages:1}}));
+      const {fixture}=await render(RouteChangeTaskComponent,{}, {context});
+      const page=fixture.componentInstance as unknown as {routes():TransitRoute[];select(id:string):void;submit():Promise<void>};
+      expect(page.routes()).toEqual([]);page.select('current-route');await page.submit();expect(api.createRouteChange).not.toHaveBeenCalled();
+    });
+    it.each(['PENDING','APPROVED','REJECTED'] as const)('shows route history and gates the Change route button for %s', async status=>{
+      api.effectiveRoute.mockReturnValue(of({ source:'DIRECT',assignmentId:'a-1',groupId:null,activeFrom:'',routeId:'current-route',route:{...active,id:'current-route',routeCode:'01K',publicName:'01K'},directions:[],direction:null }));
+      api.listRouteChanges.mockReturnValue(of({requests:[routeChange({ status, reviewNotes: status==='REJECTED'?'Insufficient evidence':null })],pagination:{page:1,pageSize:1,total:1,totalPages:1}}));
+      const {fixture,text}=await render(JeepneyDetailPage,{id:'j-2'});
+      const page=fixture.componentInstance as unknown as {canChangeRoute():boolean;openRouteChange():void;routeChangeContext():RouteChangeContext|null};
+      expect(text()).toContain('01K → T101');expect(page.canChangeRoute()).toBe(status!=='PENDING');
+      if (status==='REJECTED') expect(text()).toContain('Insufficient evidence');
+      page.openRouteChange();expect(!!page.routeChangeContext()).toBe(status!=='PENDING');
+    });
+    it('opens the same guarded review task for route changes of group and jeepney targets',async()=>{
+      api.assignRoute.mockReturnValue(rejected(409,'ROUTE_CHANGE_REQUEST_REQUIRED'));
+      const {fixture,settle}=await render(TransitDetailPage,{routeId:'r-1'});
+      const page=fixture.componentInstance as unknown as {choose():void;assign(value:string):Promise<void>;routeChangeContext():RouteChangeContext|null};
+      page.choose();await page.assign('g:g-1');await settle();
+      expect(page.routeChangeContext()?.target).toEqual({groupId:'g-1'});
+      expect(api.createRouteChange).not.toHaveBeenCalled();
+      page.choose();await page.assign('j:j-2');await settle();
+      expect(page.routeChangeContext()?.target).toEqual({jeepneyId:'j-2'});
     });
   });
 

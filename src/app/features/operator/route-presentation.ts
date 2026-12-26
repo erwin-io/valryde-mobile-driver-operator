@@ -7,7 +7,6 @@ export function routeTitle(route: TransitRoute): string {
   const name = route.publicName.trim();
   return name && name.toLowerCase() !== route.routeCode.trim().toLowerCase() ? name : routeEndpoints(route) || 'Official route';
 }
-export function routeOptionLabel(route: TransitRoute): string { return `${route.routeCode} · ${routeTitle(route)}`; }
 export function badgeColor(hex: string): string { return /^#[0-9a-f]{6}$/i.test(hex) ? hex : '#5e6b65'; }
 export function badgeForeground(hex: string): string {
   const c = badgeColor(hex);

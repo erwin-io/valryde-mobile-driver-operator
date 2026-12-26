@@ -149,10 +149,10 @@ export class FleetApiService {
       .pipe(map((r) => r.request));
   }
 
-  listRouteChanges(page = 1): Observable<{ requests: RouteChangeRequest[]; pagination: Pagination }> {
-    return this.http.get<{ requests: RouteChangeRequest[]; pagination: Pagination }>(
-      `${this.api}/route-change-requests`, { params: { page, pageSize: 50 } },
-    );
+  listRouteChanges(query: { jeepneyId?: string; groupId?: string; status?: RouteChangeRequest['status']; routeId?: string; page?: number; pageSize?: number } = {}): Observable<{ requests: RouteChangeRequest[]; pagination: Pagination }> {
+    let params = new HttpParams().set('page', String(query.page ?? 1)).set('pageSize', String(query.pageSize ?? 50));
+    for (const [key, value] of Object.entries(query)) if (value !== undefined) params = params.set(key, String(value));
+    return this.http.get<{ requests: RouteChangeRequest[]; pagination: Pagination }>(`${this.api}/route-change-requests`, { params });
   }
 
   createRouteChange(input: RouteChangeInput): Observable<RouteChangeRequest> {
@@ -177,7 +177,7 @@ export class FleetApiService {
     return this.http.get<{ route: TransitRoute }>(`${this.api}/transit-routes/${encodeURIComponent(routeId)}`).pipe(map((r) => r.route));
   }
 
-  /** OPERATOR only; replaces the target's active assignment (there is no unassign). */
+  /** OPERATOR only; first assignment or idempotent same route. A change requires Admin review. */
   assignRoute(routeId: string, target: RouteAssignmentTarget): Observable<unknown> {
     return this.http.post(`${this.api}/route-assignments`, { routeId, ...target });
   }

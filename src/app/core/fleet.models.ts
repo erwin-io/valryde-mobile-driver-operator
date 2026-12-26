@@ -196,17 +196,29 @@ export interface GpsRequestDetails {
   preferredInstallationAt: string;
 }
 
-export interface RouteChangeInput {
-  requestType: 'ADD_ROUTE' | 'CHANGE_ROUTE';
-  targetRouteId?: string;
-  targetDirectionId?: string;
-  title: string;
-  description: string;
-}
+export type RouteChangeInput = RouteAssignmentTarget & { routeId: string; reason?: string };
 
-export interface RouteChangeRequest extends RouteChangeInput {
+export interface RouteChangeRequest {
   id: string;
+  operatorId: string;
+  submittedByUserId: string;
+  submittedByName: string;
+  jeepneyId: string | null;
+  groupId: string | null;
+  currentAssignmentId: string;
+  currentRouteId: string;
+  routeId: string;
+  reason: string | null;
   status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'WITHDRAWN';
-  reviewNotes?: string | null;
+  reviewNotes: string | null;
+  reviewedByUserId: string | null;
+  reviewedAt: string | null;
+  approvedAssignmentId: string | null;
   createdAt: string;
+  updatedAt: string;
+  currentRouteCode: string;
+  routeCode: string;
+  jeepneyPlateNo: string | null;
+  groupName: string | null;
+  operatorName: string;
 }

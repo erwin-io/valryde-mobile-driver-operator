@@ -36,11 +36,12 @@
           </ion-list>
 
         }
+        <app-route-change-task [context]="routeChangeContext()" (closed)="routeChangeContext.set(null)" (submitted)="routeChangeSubmitted($event)" />
         <ion-alert
           [isOpen]="picking() !== null"
           header="Assign to"
           [subHeader]="picking() ? picking()!.routeCode : ''"
-          message="This replaces the target's current permanent route assignment. GPS determines its current direction."
+          message="First assignment takes effect immediately. Changing a current route requires Admin approval."
           [inputs]="alertInputs()"
           [buttons]="alertButtons"
           (didDismiss)="picking.set(null)"

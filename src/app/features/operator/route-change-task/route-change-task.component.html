@@ -1,0 +1,50 @@
+<ion-modal #taskModal class="task-modal" [isOpen]="context() !== null" [canDismiss]="canDismiss" (didPresent)="taskPresented($event)" (didDismiss)="close()">
+  <ng-template>
+    <ion-header class="ion-no-border"><ion-toolbar><ion-title>Change route</ion-title><ion-buttons slot="end"><ion-button [disabled]="saving()" (click)="close()">Close</ion-button></ion-buttons></ion-toolbar>
+      @if (!context()?.proposedRoute && !existing() && !checking() && checked()) {
+        <ion-toolbar class="search-toolbar"><ion-searchbar mode="ios" aria-label="Search routes" placeholder="Search route code or name" [debounce]="300" (ionInput)="search($event.detail.value ?? '')" /></ion-toolbar>
+      }
+    </ion-header>
+    <ion-content class="page-content">
+      <main class="page-stack narrow">
+        @if (context(); as c) {
+          <header class="fleet-intro"><h1>{{ c.targetLabel }}</h1>
+            @if(c.currentRouteCode) { <p class="supporting-text">Current route: {{c.currentRouteCode}}</p> }
+          </header>
+          <aside class="vr-notice vr-notice--info"><div><strong>Admin approval required</strong><p>The current route stays active until VALRYDE Admin approves your request.</p></div></aside>
+          @if (checking()) { <p role="status"><ion-spinner name="crescent" /> Checking requests…</p> }
+          @else if (existing(); as r) {
+            <aside class="vr-notice vr-notice--warning"><div><strong>Request already pending</strong><p>{{r.currentRouteCode}} → {{r.routeCode}} is awaiting Admin review. No duplicate request can be sent.</p></div></aside>
+          } @else if (checked()) {
+            @if (!c.proposedRoute) {
+              <h2 class="section-heading">Select an alternative route</h2>
+              <ion-radio-group [value]="selected()?.id" (ionChange)="select($event.detail.value)">
+                <ion-list class="fleet-list" lines="none">
+                  @for (route of routes(); track route.id) {
+                    <ion-item>
+                      <span slot="start" class="route-badge" [style.background]="badgeColor(route.routeColorHex)" [style.color]="badgeForeground(route.routeColorHex)">{{ route.routeCode }}</span>
+                      <ion-radio [value]="route.id" labelPlacement="end" justify="start"><ion-label class="ion-text-wrap">{{ routeTitle(route) }}</ion-label></ion-radio>
+                    </ion-item>
+                  }
+                </ion-list>
+              </ion-radio-group>
+              @if (loading()) { <p role="status"><ion-spinner name="crescent" /> Loading routes…</p> }
+              @else if (!error() && !routes().length) { <p class="supporting-text">No alternative active routes {{ query() ? 'match your search.' : pagination() && pagination()!.page < pagination()!.totalPages ? 'are available on this page.' : 'are available.' }}</p> }
+              @if (!loading() && pagination() && pagination()!.page < pagination()!.totalPages) { <ion-button fill="outline" expand="block" (click)="load(pagination()!.page+1)">Load more</ion-button> }
+            }
+            @if (selected(); as r) {
+              <div class="form-card">
+                <h2 class="section-heading">Requested route: {{r.routeCode}}</h2>
+                <p class="supporting-text">{{routeTitle(r)}}</p>
+                <ion-textarea fill="outline" mode="md" label="Reason (optional)" labelPlacement="floating" [maxlength]="4000" rows="3" [ngModel]="reason()" (ngModelChange)="reason.set($event)" />
+                @if(reasonTooLong()) { <ion-note color="danger">Enter a reason of at most 2,000 characters.</ion-note> }
+                <ion-button expand="block" [disabled]="saving() || !!error() || reasonTooLong()" (click)="submit()">{{saving() ? 'Submitting…' : 'Send for review'}}</ion-button>
+              </div>
+            }
+          }
+          @if(error()) { <ion-note color="danger" role="alert">{{error()}}</ion-note> }
+        }
+      </main>
+    </ion-content>
+  </ng-template>
+</ion-modal>

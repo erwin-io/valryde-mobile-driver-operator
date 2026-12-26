@@ -151,12 +151,15 @@ describe('FleetApiService', () => {
     pending.flush({request:{}});
   });
 
-  it('lists, creates and withdraws a text-only route change proposal', () => {
-    api.listRouteChanges(2).subscribe();
+  it('lists, creates and withdraws a target-scoped route assignment change', () => {
+    api.listRouteChanges({page:2,jeepneyId:'j-1',status:'PENDING'}).subscribe();
     const list=http.expectOne(r=>r.url==='/api/route-change-requests');
-    expect(list.request.params.toString()).toBe('page=2&pageSize=50');
+    expect(list.request.params.get('page')).toBe('2');
+    expect(list.request.params.get('pageSize')).toBe('50');
+    expect(list.request.params.get('jeepneyId')).toBe('j-1');
+    expect(list.request.params.get('status')).toBe('PENDING');
     list.flush({requests:[],pagination:{page:2}});
-    const input={requestType:'CHANGE_ROUTE' as const,targetRouteId:'r-1',title:'Route change',description:'New terminal suggestion'};
+    const input={routeId:'r-1',jeepneyId:'j-1',reason:'New terminal assignment'};
     api.createRouteChange(input).subscribe();
     const create=http.expectOne('/api/route-change-requests');
     expect(create.request.method).toBe('POST');

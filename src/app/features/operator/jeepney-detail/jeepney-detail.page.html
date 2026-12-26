@@ -76,6 +76,18 @@
                 </ion-list>
               }
             }
+            <ion-button fill="clear" size="small" [disabled]="routeRequestLoading() || route().kind === 'loading'" (click)="refreshRouteStatus()">Refresh route status</ion-button>
+            @if (routeRequestLoading()) { <p class="supporting-text" role="status"><ion-spinner name="crescent" /> Checking route requests…</p> }
+            @else if (routeRequestError()) { <div class="vr-notice vr-notice--warning"><div><strong>Route requests unavailable</strong><p>{{routeRequestError()}}</p><ion-button fill="clear" (click)="loadRouteRequests()">Try again</ion-button></div></div> }
+            @if (routeRequest(); as request) {
+                <div class="record-summary" aria-label="Latest route change request">
+                  <div class="record-top"><div><p>Latest route change</p><h2>{{request.currentRouteCode}} → {{request.routeCode}}</h2></div><app-status-pill [tone]="tone(request.status)">{{label(request.status)}}</app-status-pill></div>
+                  @if (request.status === 'PENDING') { <p class="supporting-text">Awaiting Admin review. Your current route remains active.</p> }
+                  @if (request.reviewNotes) { <p class="supporting-text">Admin: {{request.reviewNotes}}</p> }
+                </div>
+              }
+            @if (canChangeRoute()) { <ion-button expand="block" fill="outline" (click)="openRouteChange()">Change route</ion-button> }
+            <app-route-change-task [context]="routeChangeContext()" (closed)="closeRouteChange()" (submitted)="routeChangeSubmitted($event)" />
           </section>
 
           <section class="workflow-section" aria-labelledby="gps-heading">
