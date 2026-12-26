@@ -76,6 +76,9 @@ body {
 /* Shared native outline, action and search styles mirror Commuter. Ionic
  * continues to own the focus, notch, validation and accessibility behavior. */
 :is(ion-input, ion-textarea, ion-select)[fill="outline"] {
+  // Use Ionic's platform font for native controls, as in Commuter; the
+  // surrounding content retains the Driver/Operator typography.
+  --ion-font-family: var(--ion-default-font, inherit);
   --border-width: 2px !important;
   --border-radius: 10px !important;
   --highlight-height: 2px;
