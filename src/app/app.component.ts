@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { IonApp } from '@ionic/angular/ion-app';
 import { IonRouterOutlet } from '@ionic/angular/ion-router-outlet';
 
+import { NativeShellService } from "./core/native-shell.service";
 import { ConnectivityBannerComponent } from "./shared/connectivity-banner/connectivity-banner.component";
 
 @Component({
@@ -13,4 +14,6 @@ import { ConnectivityBannerComponent } from "./shared/connectivity-banner/connec
   styleUrl: "./app.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AppComponent {}
+export class AppComponent {
+  constructor() { inject(NativeShellService).start(); }
+}
