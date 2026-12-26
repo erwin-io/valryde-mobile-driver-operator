@@ -84,6 +84,20 @@ body {
   --highlight-color-invalid: var(--ion-color-danger);
 }
 
+/* Native MD resting labels use their font line-box height for a vertical
+ * translation. This drifts with platform font metrics. Center empty input
+ * labels on the control and align empty multiline labels to the first row.
+ * Only override the resting state; Ionic owns the floating label and notch. */
+ion-input.input-fill-outline.input-label-placement-floating:not(.label-floating) .input-control > .label-text-wrapper {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+ion-textarea.textarea-fill-outline.textarea-label-placement-floating:not(.label-floating) .textarea-control > .label-text-wrapper {
+  top: 0;
+  transform: translateY(0.875rem);
+}
+
 ion-button {
   --border-radius: var(--vr-action-radius);
   min-height: 44px;
