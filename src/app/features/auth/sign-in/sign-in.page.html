@@ -139,15 +139,5 @@
       <span>Your workspace is protected by your account permissions.</span>
     </div>
 
-    @if (previewEnabled) {
-      <section class="preview-tools" aria-label="Foundation preview">
-        <strong>Foundation preview</strong>
-        <p>No backend data or authorization is simulated.</p>
-        <div>
-          <ion-button fill="outline" size="small" [disabled]="submitting()" routerLink="/foundation/driver">Driver home</ion-button>
-          <ion-button fill="outline" size="small" [disabled]="submitting()" routerLink="/foundation/operator">Operator home</ion-button>
-        </div>
-      </section>
-    }
   </main>
 </ion-content>

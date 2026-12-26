@@ -41,7 +41,6 @@ Versions are pinned exactly in `package.json` and locked by `package-lock.json`.
 - `core/`: session, authorization, API, token and realtime services/types.
 - `features/auth/`, `features/account/`: authentication and shared account workflows.
 - `features/driver/`, `features/operator/`: role-specific screens, shells and supporting code.
-- `features/foundation/`: development-only foundation preview.
 - `shared/`: reusable UI components, presentation helpers and shared styles.
 
 Each production page/component has its own directory with a TypeScript controller and matching external HTML template. Styles specific to one component live beside it as SCSS; identical authentication form and role-tab styles are shared in `shared/styles/` and retain Angular component scoping. Components that require no independent styles do not need empty SCSS files. The root app component keeps its template and stylesheet at the app root. Component tests stay colocated; multi-page feature tests remain at the feature level.
@@ -101,14 +100,14 @@ Requires Node `24.15.0` (see `.nvmrc`; Angular CLI 22 needs `^22.22.3` or `>=24.
 ```bash
 npm ci
 npm run check   # lint, unit tests, production build
-npm start       # dev server; /foundation/driver and /foundation/operator preview role homes (development only)
+npm start       # dev server; sign in to the appropriate role workspace
 npm run cap:sync
 ```
 
 ### Development and production environments
 
-- **Local Ionic/web development:** `src/environments/environment.ts` uses `/api`; `npm start` (or `ionic serve` / `npx ng serve --configuration development`) proxies to the hosted VALRYDE API at `https://valryde-api.vercel.app` by default, through `proxy.conf.mjs` with TLS verification. No local API is required. For explicit local full-stack debugging in PowerShell, run `$env:VALRYDE_API_URL = "http://127.0.0.1:3000"` before `npm start`; remove the override with `Remove-Item Env:VALRYDE_API_URL` to restore the hosted default. The external WebSocket is disabled in development and the foundation preview is enabled.
-- **Production mobile build:** Angular replaces that file with `src/environments/environment.prod.ts`. It uses `https://valryde-api.vercel.app/api` and `wss://valryde-services-valryde-websocket.vercel.app/api/ws` with the exact trusted gateway origin. The foundation preview is disabled. Endpoint selection is made at build time, not by detecting Capacitor or the running browser.
+- **Local Ionic/web development:** `src/environments/environment.ts` uses `/api`; `npm start` (or `ionic serve` / `npx ng serve --configuration development`) proxies to the hosted VALRYDE API at `https://valryde-api.vercel.app` by default, through `proxy.conf.mjs` with TLS verification. No local API is required. For explicit local full-stack debugging in PowerShell, run `$env:VALRYDE_API_URL = "http://127.0.0.1:3000"` before `npm start`; remove the override with `Remove-Item Env:VALRYDE_API_URL` to restore the hosted default. The external WebSocket is disabled in development.
+- **Production mobile build:** Angular replaces that file with `src/environments/environment.prod.ts`. It uses `https://valryde-api.vercel.app/api` and `wss://valryde-services-valryde-websocket.vercel.app/api/ws` with the exact trusted gateway origin. Endpoint selection is made at build time, not by detecting Capacitor or the running browser.
 
 ```bash
 npm run build -- --configuration production

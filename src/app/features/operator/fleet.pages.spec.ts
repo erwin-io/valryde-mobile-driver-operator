@@ -620,10 +620,6 @@ describe('Operator fleet pages', () => {
       expect(text()).toContain('appear once GPS tracking is connected');
     });
 
-    it('loads nothing in the foundation preview', async () => {
-      await render(OperatorDashboardPage, {}, { foundationPreview: true });
-      expect(api.listJeepneys).not.toHaveBeenCalled();
-    });
 
     it('keeps the newest dashboard refresh when an older response finishes late', async () => {
       const oldJeepneys = new Subject<Jeepney[]>();

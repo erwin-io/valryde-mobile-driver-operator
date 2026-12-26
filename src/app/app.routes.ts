@@ -1,6 +1,5 @@
 import { type Routes } from '@angular/router';
 
-import { environment } from '../environments/environment';
 import { guestGuard, roleGuard } from './core/role.guard';
 
 // Account and security screens are identical in both role workspaces.
@@ -83,13 +82,5 @@ export const routes: Routes = [
       ...accountRoutes,
     ],
   },
-  ...(environment.enableFoundationPreview
-    ? [
-        {
-          path: 'foundation/:view',
-          loadComponent: () => import("./features/foundation/foundation-preview/foundation-preview.page").then((module) => module.FoundationPreviewPage),
-        },
-      ]
-    : []),
   { path: '**', redirectTo: 'auth/sign-in' },
 ];

@@ -8,7 +8,7 @@ import { summarizeVehicles } from '../operator-tracking.service';
 import { OperatorDashboardPage } from './operator-dashboard.page';
 
 describe('Operator dashboard presentation', () => {
-  const setup = async (preview = false, failDrivers = false) => {
+  const setup = async (failDrivers = false) => {
     const summary = signal<ReturnType<typeof summarizeVehicles> | null>(null);
     const status = signal<'idle'|'loading'|'available'|'unavailable'|'expired'|'forbidden'>('unavailable');
     const live = { summary, status, view: () => ({snapshotAt: '2026-12-25T00:00:00Z'}), start: vi.fn(), stop: vi.fn(), refresh: vi.fn() };
@@ -20,7 +20,6 @@ describe('Operator dashboard presentation', () => {
     TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: FleetApiService, useValue: api }] });
     TestBed.overrideComponent(OperatorDashboardPage, {set: {providers:[{provide:OperatorSnapshotStore,useValue:live}]}});
     const fixture = TestBed.createComponent(OperatorDashboardPage);
-    fixture.componentRef.setInput('foundationPreview',preview);
     fixture.detectChanges();
     await new Promise(resolve => setTimeout(resolve));
     await fixture.whenStable();
@@ -35,7 +34,7 @@ describe('Operator dashboard presentation', () => {
     expect([...host.querySelectorAll('.metric-grid strong')].map(node => node.textContent?.trim())).toEqual(['0','0','0','0']);
   });
   it('distinguishes unavailable counts from confirmed zero', async () => {
-    const {host} = await setup(false,true);
+    const {host} = await setup(true);
     expect([...host.querySelectorAll('.metric-grid strong')].map(node => node.textContent?.trim())).toEqual(['0','0','0','Unavailable']);
   });
   it('shows an empty monitored fleet only for a successful zero snapshot', async () => {
@@ -59,10 +58,10 @@ describe('Operator dashboard presentation', () => {
     expect(host.querySelector('.status-legend')).toBeNull();
     expect(host.querySelector('.motion-grid')).toBeNull();
   });
-  it('does not load business records or tracking in foundation preview', async () => {
-    const {host,api,live} = await setup(true);
-    expect(api.listJeepneys).not.toHaveBeenCalled();
-    expect(live.start).not.toHaveBeenCalled();
-    expect(host.querySelector('.hero')?.textContent).toContain('No tracking data is loaded in preview');
+  it('loads scoped business records and tracking on entry', async () => {
+    const {host,api,live} = await setup();
+    expect(api.listJeepneys).toHaveBeenCalledOnce();
+    expect(live.start).toHaveBeenCalledOnce();
+    expect(host.querySelector('.foundation-notice')).toBeNull();
   });
 });

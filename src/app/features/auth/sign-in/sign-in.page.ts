@@ -20,7 +20,6 @@ import { GOOGLE_SIGN_IN, googleSignInError } from "../../../core/google-sign-in"
 import { createAuthPageAttempt } from "../auth-page-attempt";
 import { GoogleSignInButton } from "../google-sign-in-button/google-sign-in-button";
 import type { MobileRole } from "../../../core/auth.models";
-import { environment } from "../../../../environments/environment";
 import { apiErrorCode, apiErrorMessage } from "../../../core/api-error";
 import { homeFor } from "../../../core/role.guard";
 import { NoMobileRoleError, SessionService, SessionSupersededError } from "../../../core/session.service";
@@ -66,7 +65,6 @@ export class SignInPage {
   protected readonly needsVerification = signal(false);
   // Set by flows that end the session on purpose (password or email change), passed as navigation state.
   protected readonly notice = noticeFrom(globalThis.history?.state);
-  protected readonly previewEnabled = environment.enableFoundationPreview;
   protected readonly form = new FormGroup({
     email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/\S/)] }),
     password: new FormControl('', {

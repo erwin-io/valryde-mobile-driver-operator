@@ -1,8 +1,5 @@
 <ion-header class="ion-no-border"><ion-toolbar><ion-title>Fleet dashboard</ion-title></ion-toolbar></ion-header>
 <ion-content class="page-content">
-  @if (foundationPreview()) {
-    <div class="foundation-notice"><ion-icon name="warning-outline" aria-hidden="true" /> Foundation preview — no backend data is simulated.</div>
-  }
   <main class="page-stack dashboard">
     <section class="dashboard-intro">
       <p class="eyebrow">FLEET OPERATIONS</p>
@@ -48,17 +45,17 @@
       } @else {
         <div class="tracking-state" role="status"><ion-icon [name]="live.status() === 'forbidden' ? 'lock-closed-outline' : 'cloud-offline-outline'" aria-hidden="true" /><div>
           <h3>{{ live.status() === 'forbidden' ? 'Tracking access unavailable' : 'GPS status not available' }}</h3>
-          <p>{{ foundationPreview() ? 'No tracking data is loaded in preview.' : live.status() === 'forbidden' ? 'Access could not be verified. Refresh to check again.' : 'Live metrics appear once GPS tracking is connected. Unknown does not mean offline.' }}</p>
+          <p>{{ live.status() === 'forbidden' ? 'Access could not be verified. Refresh to check again.' : 'Live metrics appear once GPS tracking is connected. Unknown does not mean offline.' }}</p>
         </div></div>
       }
       <div class="hero-actions">
-        <ion-button fill="solid" routerLink="/operator/fleet/live" [disabled]="foundationPreview()"><ion-icon slot="start" name="map-outline" aria-hidden="true" />Fleet map</ion-button>
-        <ion-button fill="outline" [disabled]="foundationPreview() || live.status() === 'loading'" (click)="live.refresh()"><ion-icon slot="start" name="refresh-outline" aria-hidden="true" />Refresh</ion-button>
+        <ion-button fill="solid" routerLink="/operator/fleet/live"><ion-icon slot="start" name="map-outline" aria-hidden="true" />Fleet map</ion-button>
+        <ion-button fill="outline" [disabled]="live.status() === 'loading'" (click)="live.refresh()"><ion-icon slot="start" name="refresh-outline" aria-hidden="true" />Refresh</ion-button>
       </div>
     </section>
 
     <section aria-labelledby="fleet-overview-heading">
-      <div class="section-bar"><h2 id="fleet-overview-heading">Your fleet</h2><ion-button fill="clear" [disabled]="foundationPreview() || countsLoading()" (click)="load()"><ion-icon name="refresh-outline" slot="start" aria-hidden="true" />Refresh</ion-button></div>
+      <div class="section-bar"><h2 id="fleet-overview-heading">Your fleet</h2><ion-button fill="clear" [disabled]="countsLoading()" (click)="load()"><ion-icon name="refresh-outline" slot="start" aria-hidden="true" />Refresh</ion-button></div>
       @if (countsLoading()) {
         <div class="small-state" role="status"><ion-spinner name="crescent" aria-hidden="true" /> Loading fleet overview…</div>
       } @else if (counts(); as fleet) {
@@ -69,9 +66,9 @@
           <article><span>Drivers</span><strong [class.unavailable]="fleet.drivers === null">{{ fleet.drivers ?? 'Unavailable' }}</strong><small>Associated drivers</small></article>
         </div>
       } @else {
-        <div class="small-state" role="status"><ion-icon name="bus-outline" aria-hidden="true" /><div><strong>Fleet summary unavailable</strong><p>{{ foundationPreview() ? 'Preview only: no backend data is loaded.' : 'Refresh to reload your fleet counts.' }}</p></div></div>
+        <div class="small-state" role="status"><ion-icon name="bus-outline" aria-hidden="true" /><div><strong>Fleet summary unavailable</strong><p>Refresh to reload your fleet counts.</p></div></div>
       }
-      <ion-button class="add-jeepney" expand="block" routerLink="/operator/fleet/jeepneys/new" [disabled]="foundationPreview()"><ion-icon name="add-circle-outline" slot="start" aria-hidden="true" />Add jeepney</ion-button>
+      <ion-button class="add-jeepney" expand="block" routerLink="/operator/fleet/jeepneys/new"><ion-icon name="add-circle-outline" slot="start" aria-hidden="true" />Add jeepney</ion-button>
       @if (counts()?.jeepneys === 0) { <p class="supporting-text">Create your first vehicle record to begin onboarding.</p> }
     </section>
 
@@ -79,16 +76,16 @@
       <div class="section-bar"><h2 id="management-heading">Quick actions</h2></div>
       <div class="action-grid" aria-label="Fleet management">
         @for (item of managementItems; track item.link) {
-          <ion-button fill="clear" [routerLink]="item.link" [disabled]="foundationPreview()">
+          <ion-button fill="clear" [routerLink]="item.link">
             <span class="action-content"><span class="icon-tile"><ion-icon [name]="item.icon" aria-hidden="true" /></span><strong>{{ item.title }}</strong><small>{{ item.subtitle }}</small></span>
           </ion-button>
         }
         @for (item of trackingItems; track item.link) {
-          <ion-button fill="clear" [routerLink]="item.link" [disabled]="foundationPreview()">
+          <ion-button fill="clear" [routerLink]="item.link">
             <span class="action-content"><span class="icon-tile"><ion-icon [name]="item.icon" aria-hidden="true" /></span><strong>{{ item.title }}</strong><small>{{ item.subtitle }}</small></span>
           </ion-button>
         }
-        <ion-button fill="clear" routerLink="/operator/requests" [disabled]="foundationPreview()">
+        <ion-button fill="clear" routerLink="/operator/requests">
           <span class="action-content"><span class="icon-tile"><ion-icon name="document-text-outline" aria-hidden="true" /></span><strong>Requests</strong><small>Applications and GPS setup</small></span>
         </ion-button>
       </div>

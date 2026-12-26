@@ -1,8 +1,5 @@
 <ion-header class="ion-no-border"><ion-toolbar><ion-title>Driver Home</ion-title></ion-toolbar></ion-header>
 <ion-content class="page-content">
-  @if (foundationPreview()) {
-    <div class="foundation-notice"><ion-icon name="warning-outline" aria-hidden="true" /> Foundation preview — no backend data is simulated.</div>
-  }
   <main class="page-stack dashboard">
     <section class="intro"><p class="eyebrow">DRIVER ACCESS</p><h1>Your assigned jeepney</h1><p>Check your current route and tracker status.</p></section>
 
@@ -49,10 +46,10 @@
     <section aria-labelledby="driver-actions-heading">
       <div class="section-row"><h2 id="driver-actions-heading">Quick actions</h2></div>
       <div class="action-grid" [class.has-assignment]="!assignmentNotice()">
-        @if (assignmentNotice()) { <ion-button fill="clear" routerLink="/driver/map" [disabled]="foundationPreview()"><span class="action-content"><span class="icon-tile"><ion-icon name="map-outline" aria-hidden="true" /></span><strong>Route map</strong><small>View your route</small></span></ion-button> }
-        <ion-button fill="clear" routerLink="/driver/group" [disabled]="foundationPreview()"><span class="action-content"><span class="icon-tile"><ion-icon name="people-outline" aria-hidden="true" /></span><strong>My group</strong><small>Fleet members</small></span></ion-button>
-        <ion-button fill="clear" routerLink="/driver/events" [disabled]="foundationPreview()"><span class="action-content"><span class="icon-tile"><ion-icon name="pulse-outline" aria-hidden="true" /></span><strong>Events</strong><small>Tracker activity</small></span></ion-button>
-        <ion-button fill="clear" routerLink="/driver/account" [disabled]="foundationPreview()"><span class="action-content"><span class="icon-tile"><ion-icon name="person-circle-outline" aria-hidden="true" /></span><strong>Account</strong><small>Profile and security</small></span></ion-button>
+        @if (assignmentNotice()) { <ion-button fill="clear" routerLink="/driver/map"><span class="action-content"><span class="icon-tile"><ion-icon name="map-outline" aria-hidden="true" /></span><strong>Route map</strong><small>View your route</small></span></ion-button> }
+        <ion-button fill="clear" routerLink="/driver/group"><span class="action-content"><span class="icon-tile"><ion-icon name="people-outline" aria-hidden="true" /></span><strong>My group</strong><small>Fleet members</small></span></ion-button>
+        <ion-button fill="clear" routerLink="/driver/events"><span class="action-content"><span class="icon-tile"><ion-icon name="pulse-outline" aria-hidden="true" /></span><strong>Events</strong><small>Tracker activity</small></span></ion-button>
+        <ion-button fill="clear" routerLink="/driver/account"><span class="action-content"><span class="icon-tile"><ion-icon name="person-circle-outline" aria-hidden="true" /></span><strong>Account</strong><small>Profile and security</small></span></ion-button>
       </div>
     </section>
   </main>

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input, type OnInit, type OnDestroy, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, type OnInit, type OnDestroy, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { IonButton } from '@ionic/angular/ion-button';
@@ -29,7 +29,6 @@ export class OperatorDashboardPage implements OnInit, OnDestroy {
   protected readonly live = inject(OperatorSnapshotStore);
   private entered = false;
   private loadEpoch = 0;
-  readonly foundationPreview = input(false);
   protected readonly countsLoading = signal(false);
   protected readonly counts = signal<{ jeepneys: number | null; active: number | null; pending: number | null; groups: number | null; drivers: number | null } | null>(null);
   protected readonly trackingItems = [
@@ -43,11 +42,11 @@ export class OperatorDashboardPage implements OnInit, OnDestroy {
   ] as const;
 
   ngOnInit(): void {
-    if (!this.foundationPreview()) { void this.load(); this.live.start(); }
+    void this.load(); this.live.start();
   }
 
   ionViewWillEnter(): void {
-    if (this.entered && !this.foundationPreview()) { void this.load(); this.live.start(); }
+    if (this.entered) { void this.load(); this.live.start(); }
     this.entered = true;
   }
 

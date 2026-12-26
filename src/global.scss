@@ -67,17 +67,6 @@ body {
   max-width: 30rem;
 }
 
-.foundation-notice {
-  align-items: center;
-  background: var(--vr-color-info-soft);
-  border: 1px solid var(--vr-color-info-border);
-  color: var(--vr-color-info-text);
-  display: flex;
-  font-size: 0.8125rem;
-  gap: var(--vr-space-2);
-  padding: var(--vr-space-2) var(--vr-space-4);
-}
-
 @media (min-width: 768px) {
   .page-stack {
     padding: var(--vr-space-6);

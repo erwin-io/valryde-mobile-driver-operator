@@ -44,3 +44,14 @@ describe('guestGuard', () => {
   it('sends a restored Operator session to its dashboard', () => expect(run('authenticated', 'OPERATOR')).toBe('/operator/dashboard'));
   it('sends a multi-role session without a choice to the role chooser', () => expect(run('authenticated', null)).toBe('/role'));
 });
+
+describe('workspace route entry points', () => {
+  it('exposes only authenticated Driver/Operator routes and no foundation shortcut', async () => {
+    const { routes } = await import('../app.routes');
+    expect(routes.some(route => route.path?.startsWith('foundation'))).toBe(false);
+    for (const role of ['driver', 'operator']) {
+      expect(routes.find(route => route.path === role)?.canActivate).toHaveLength(1);
+    }
+    expect(routes.find(route => route.path === '**')?.redirectTo).toBe('auth/sign-in');
+  });
+});
