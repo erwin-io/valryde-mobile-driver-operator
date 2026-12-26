@@ -7,7 +7,7 @@
     </ion-header>
     <ion-content class="page-content">
       <main class="page-stack">
-        <header class="fleet-intro"><h1>Transit network</h1><p class="supporting-text">Explore official routes and assign directions to eligible vehicles or groups.</p></header>
+        <header class="fleet-intro"><h1>Transit network</h1><p class="supporting-text">Explore official routes and assign routes to eligible vehicles or groups.</p></header>
         @if (error()) {
           <app-state-panel panelId="transits-error" icon="cloud-offline-outline" title="Routes unavailable" [message]="error()!" actionLabel="Try again" (action)="load(1)" />
         } @else if (!loading() && routes().length === 0) {

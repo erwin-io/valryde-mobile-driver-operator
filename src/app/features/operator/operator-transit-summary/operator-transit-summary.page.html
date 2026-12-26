@@ -10,7 +10,7 @@
         </div><p class="supporting-text">Your assigned routes and groups, with current tracker and compliance counts.</p>
         @if (live.view(); as view) { <p class="supporting-text">Snapshot: {{view.snapshotAt | date:'MMM d, h:mm:ss a' }}</p> }</section>
         <ion-segment aria-label="Summary grouping" [value]="kind()" (ionChange)="changeKind($event.detail.value)">
-          <ion-segment-button value="direction"><ion-label>By route direction</ion-label></ion-segment-button>
+          <ion-segment-button value="route"><ion-label>By assigned route</ion-label></ion-segment-button>
           <ion-segment-button value="group"><ion-label>By fleet group</ion-label></ion-segment-button>
         </ion-segment>
         @if (kind() === 'group') { <p class="supporting-text note">One vehicle may belong to multiple groups. Group counts are not additive.</p> }

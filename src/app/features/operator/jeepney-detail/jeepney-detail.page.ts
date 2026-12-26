@@ -27,7 +27,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { apiErrorCode, apiErrorMessage } from "../../../core/api-error";
 import { FleetApiService } from "../../../core/fleet-api.service";
-import type { DriverDirectoryEntry, EffectiveRouteDirection, GpsSetupRequest, Jeepney, VehicleApplication } from "../../../core/fleet.models";
+import type { DriverDirectoryEntry, EffectiveRoute, GpsSetupRequest, Jeepney, VehicleApplication } from "../../../core/fleet.models";
 import { statusLabel, statusTone } from "../../../shared/fleet-status";
 import { StatePanelComponent } from "../../../shared/state-panel/state-panel.component";
 import { StatusPillComponent } from "../../../shared/status-pill/status-pill.component";
@@ -35,7 +35,7 @@ import { StatusPillComponent } from "../../../shared/status-pill/status-pill.com
 const newest = <T extends { createdAt: string }>(items: T[]): T | null =>
   [...items].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ?? null;
 
-type RouteState = { kind: 'loading' } | { kind: 'none' } | { kind: 'conflict' } | { kind: 'error'; message: string } | { kind: 'route'; route: EffectiveRouteDirection };
+type RouteState = { kind: 'loading' } | { kind: 'none' } | { kind: 'conflict' } | { kind: 'error'; message: string } | { kind: 'route'; route: EffectiveRoute };
 
 @Component({
   selector: 'app-jeepney-detail-page',

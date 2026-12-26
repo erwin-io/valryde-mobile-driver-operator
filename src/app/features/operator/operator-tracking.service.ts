@@ -18,8 +18,9 @@ export interface OperatorPosition {
 }
 export interface OperatorVehicle {
   jeepneyId: string;
+  routeId?: string | null;
   directionId: string | null;
-  assignedDirectionId?: string | null;
+  assignedRouteId?: string | null;
   groupIds?: string[];
   plateNo?: string;
   colorHex?: string;
@@ -95,7 +96,8 @@ export function decodeOperatorSnapshot(value: unknown, startedAt: number): Opera
       (locationStatus === 'NONE' ? position !== null : position === null)) return invalid();
     return { jeepneyId, directionId: nullableId(row['directionId']), trackerStatus, motionStatus, locationStatus,
       routeCompliance, availableUntil, position,
-      ...(row['assignedDirectionId'] === undefined ? {} : { assignedDirectionId: nullableId(row['assignedDirectionId']) }),
+      ...(row['routeId'] === undefined ? {} : { routeId: nullableId(row['routeId']) }),
+      ...(row['assignedRouteId'] === undefined ? {} : { assignedRouteId: nullableId(row['assignedRouteId']) }),
       ...(row['groupIds'] === undefined ? {} : { groupIds: boundedIds(row['groupIds']) }),
       ...(row['plateNo'] === undefined ? {} : { plateNo: plate(row['plateNo']) }),
       ...(row['colorHex'] === undefined ? {} : { colorHex: color(row['colorHex']) }),

@@ -14,9 +14,10 @@ import { busOutline, pulseOutline, warningOutline, mapOutline, peopleOutline, pe
 import { firstValueFrom } from 'rxjs';
 
 import { apiErrorCode } from "../../../core/api-error";
+import { qualifiedCompliance } from "../route-observation";
 import { DriverLiveContext } from "../driver-live-context";
 import { FleetApiService } from "../../../core/fleet-api.service";
-import type { Jeepney } from "../../../core/fleet.models";
+import type { Jeepney, EffectiveRoute } from "../../../core/fleet.models";
 import { statusLabel, statusTone } from "../../../shared/fleet-status";
 import { StatusPillComponent } from "../../../shared/status-pill/status-pill.component";
 
@@ -35,10 +36,15 @@ export class DriverHomePage implements OnInit, OnDestroy {
   private epoch = 0;
   private entered = false;
   /** null = not loaded. Each jeepney carries the server's effective-route summary. */
-  protected readonly vehicles = signal<{ jeepney: Jeepney; route: string }[] | null>(null);
+  protected readonly vehicles = signal<{ jeepney: Jeepney; route: string; effective: EffectiveRoute | null }[] | null>(null);
   protected readonly loadFailed = signal(false);
   protected readonly label = statusLabel;
   protected readonly tone = statusTone;
+
+  protected readonly compliance = computed(() => {
+    const result = qualifiedCompliance(this.vehicles()?.[0]?.effective, this.live.ownPoint());
+    return result === 'ON_ROUTE' ? 'On route' : result === 'OFF_ROUTE' ? 'Off route' : 'Unknown';
+  });
 
   protected readonly assignmentNotice = computed(() => {
     if (this.loadFailed()) return { title: 'Jeepneys unavailable', message: 'Your assignment could not be loaded. Check your connection and try again.', icon: 'cloud-offline-outline', action: 'Try again', loading: false };
@@ -65,7 +71,7 @@ export class DriverHomePage implements OnInit, OnDestroy {
       if (!vehicle) throw new Error('Assignment not available');
       const route = await this.routeSummary(vehicle.id);
       if (epoch !== this.epoch) return;
-      this.vehicles.set([{ jeepney: vehicle, route }]);
+      this.vehicles.set([{ jeepney: vehicle, route: route.label, effective: route.effective }]);
       this.live.start(assignment, vehicle);
     } catch {
       if (epoch === this.epoch) this.loadFailed.set(true);
@@ -79,12 +85,17 @@ export class DriverHomePage implements OnInit, OnDestroy {
   }
   ngOnDestroy(): void { this.ionViewWillLeave(); }
 
-  private async routeSummary(jeepneyId: string): Promise<string> {
+  private async routeSummary(jeepneyId: string): Promise<{ label: string; effective: EffectiveRoute | null }> {
     try {
-      const route = await firstValueFrom(this.api.effectiveRoute(jeepneyId));
-      return route ? `${route.direction.originName} → ${route.direction.destinationName}` : 'No route assigned';
+      const effective = await firstValueFrom(this.api.effectiveRoute(jeepneyId));
+      if (!effective) return { label: 'No route assigned', effective: null };
+      const { route } = effective;
+      return {
+        label: route.routeCode === route.publicName ? route.routeCode : `${route.routeCode} · ${route.publicName}`,
+        effective,
+      };
     } catch (error: unknown) {
-      return apiErrorCode(error) === 'ROUTE_ASSIGNMENT_CONFLICT' ? 'Route unavailable — contact your operator' : 'Route not available';
+      return { label: apiErrorCode(error) === 'ROUTE_ASSIGNMENT_CONFLICT' ? 'Route unavailable — contact your operator' : 'Route not available', effective: null };
     }
   }
 

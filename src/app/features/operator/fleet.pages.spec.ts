@@ -473,11 +473,11 @@ describe('Operator fleet pages', () => {
 
     it('renders a direct effective route from the server resolver', async () => {
       api.effectiveRoute.mockReturnValue(
-        of({ source: 'DIRECT', assignmentId: 'as-1', groupId: null, activeFrom: '', direction: { originName: 'Cubao', destinationName: 'Quiapo', directionLabel: 'Southbound' } }),
+        of({ source: 'DIRECT', assignmentId: 'as-1', groupId: null, activeFrom: '', routeId: transitRoute.id, route: transitRoute, directions: transitRoute.directions, direction: null }),
       );
       const { text } = await render(JeepneyDetailPage, { id: 'j-1' });
       expect(text()).toContain('Assigned directly');
-      expect(text()).toContain('Cubao → Quiapo');
+      expect(text()).toContain('T101 · Cubao – Quiapo');
     });
 
     it('shows the current assignment reported by G1', async () => {
@@ -658,11 +658,11 @@ describe('Operator fleet pages', () => {
 
     it('shows only the server-confirmed Driver assignment and route summary', async () => {
       api.effectiveRoute.mockImplementation((id: string) =>
-        id === 'j-1' ? of({ direction: { originName: 'Cubao', destinationName: 'Quiapo' } }) : rejected(409, 'ROUTE_ASSIGNMENT_CONFLICT'),
+        id === 'j-1' ? of({ route: transitRoute, directions: transitRoute.directions, direction: null }) : rejected(409, 'ROUTE_ASSIGNMENT_CONFLICT'),
       );
       const { text } = await render(DriverHomePage);
       expect(text()).toContain('Current assignment');
-      expect(text()).toContain('Cubao → Quiapo');
+      expect(text()).toContain('T101 · Cubao – Quiapo');
       expect(text()).not.toContain('Route unavailable — contact your operator');
     });
 
@@ -748,7 +748,7 @@ describe('Operator fleet pages', () => {
 
   describe('Official transits and assignment (D4, checklist 52)', () => {
     interface Detail {
-      choose(d: unknown): void;
+      choose(): void;
       assign(v: string): Promise<void>;
       options(): { value: string }[];
     }
@@ -783,14 +783,15 @@ describe('Operator fleet pages', () => {
       expect(page.options().map((o) => o.value)).toEqual(['j:j-2', 'g:g-1']);
     });
 
-    it('assigns a direction to exactly one target', async () => {
+    it('assigns a route once to exactly one target', async () => {
       const { fixture, settle, text } = await render(TransitDetailPage, { routeId: 'r-1' });
       const page = fixture.componentInstance as unknown as Detail;
-      page.choose(transitRoute.directions[0]);
+      expect(fixture.nativeElement.querySelectorAll('ion-button').length).toBe(1);
+      page.choose();
       await page.assign('g:g-1');
       await settle();
-      expect(api.assignRoute).toHaveBeenCalledWith('d-1', { groupId: 'g-1' });
-      expect(text()).toContain('Group North now uses Cubao → Quiapo.');
+      expect(api.assignRoute).toHaveBeenCalledWith('r-1', { groupId: 'g-1' });
+      expect(text()).toContain('Group North now uses T101.');
     });
 
     it('serializes route assignment while the server mutation is pending', async () => {
@@ -798,7 +799,7 @@ describe('Operator fleet pages', () => {
       api.assignRoute.mockReturnValue(pending);
       const { fixture, settle } = await render(TransitDetailPage, { routeId: 'r-1' });
       const page = fixture.componentInstance as unknown as Detail;
-      page.choose(transitRoute.directions[0]);
+      page.choose();
       const first = page.assign('g:g-1');
       const second = page.assign('j:j-2');
       expect(api.assignRoute).toHaveBeenCalledTimes(1);
@@ -816,7 +817,7 @@ describe('Operator fleet pages', () => {
       api.assignRoute.mockReturnValue(response);
       const { fixture, settle, text } = await render(TransitDetailPage, { routeId: 'r-1' });
       const page = fixture.componentInstance as unknown as Detail;
-      page.choose(transitRoute.directions[0]);
+      page.choose();
       await page.assign('j:j-2');
       await settle();
       expect(text()).toContain(expected);
@@ -827,7 +828,7 @@ describe('Operator fleet pages', () => {
       api.listGroups.mockReturnValue(of([]));
       const { fixture, text } = await render(TransitDetailPage, { routeId: 'r-1' });
       const page = fixture.componentInstance as unknown as Detail;
-      page.choose(transitRoute.directions[0]);
+      page.choose();
       await page.assign('j:anything');
       expect(api.assignRoute).not.toHaveBeenCalled();
       expect(text()).toContain('No eligible assignment targets');

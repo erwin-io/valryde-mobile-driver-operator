@@ -4,7 +4,7 @@ import { map, type Observable } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 import type {
-  EffectiveRouteDirection,
+  EffectiveRoute,
   DriverAssignment,
   DriverAssociation,
   GroupMember,
@@ -98,12 +98,12 @@ export class FleetApiService {
       .pipe(map((r) => r.jeepney));
   }
 
-  effectiveRoute(jeepneyId: string): Observable<EffectiveRouteDirection | null> {
+  effectiveRoute(jeepneyId: string): Observable<EffectiveRoute | null> {
     return this.http
-      .get<{ effectiveRouteDirection: EffectiveRouteDirection | null }>(
+      .get<{ effectiveRoute: EffectiveRoute | null }>(
         `${this.api}/jeepneys/${encodeURIComponent(jeepneyId)}/effective-route`,
       )
-      .pipe(map((r) => r.effectiveRouteDirection));
+      .pipe(map((r) => r.effectiveRoute));
   }
 
   listGroups(): Observable<FleetGroup[]> {
@@ -178,8 +178,8 @@ export class FleetApiService {
   }
 
   /** OPERATOR only; replaces the target's active assignment (there is no unassign). */
-  assignRoute(routeDirectionId: string, target: RouteAssignmentTarget): Observable<unknown> {
-    return this.http.post(`${this.api}/route-assignments`, { routeDirectionId, ...target });
+  assignRoute(routeId: string, target: RouteAssignmentTarget): Observable<unknown> {
+    return this.http.post(`${this.api}/route-assignments`, { routeId, ...target });
   }
 
   submitApplication(jeepneyId: string, applicantNotes?: string): Observable<VehicleApplication> {

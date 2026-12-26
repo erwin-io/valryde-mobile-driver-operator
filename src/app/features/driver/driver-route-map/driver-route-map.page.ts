@@ -21,19 +21,19 @@ import { DatePipe } from '@angular/common';
 
 import { apiErrorCode, apiErrorMessage } from "../../../core/api-error";
 import { FleetApiService } from "../../../core/fleet-api.service";
-import type { DriverAssignment, EffectiveRouteDirection, Jeepney, TransitRoute } from "../../../core/fleet.models";
+import type { DriverAssignment, EffectiveRoute, Jeepney } from "../../../core/fleet.models";
 import { statusLabel, statusTone } from "../../../shared/fleet-status";
 import { StatePanelComponent } from "../../../shared/state-panel/state-panel.component";
 import { StatusPillComponent } from "../../../shared/status-pill/status-pill.component";
 import { isValidRouteGeometry, type RouteCoordinate } from "../route-geometry";
+import { qualifiedCompliance, qualifiedDirection } from "../route-observation";
 import { DriverLiveContext } from "../driver-live-context";
 import { DriverAudioAlert } from "../driver-audio-alert";
 import { StaticRouteMapComponent, type MapVehicle } from "../static-route-map/static-route-map.component";
 
 interface DriverRouteView {
-  effective: EffectiveRouteDirection;
-  route: TransitRoute;
-  coordinates: readonly RouteCoordinate[];
+  effective: EffectiveRoute;
+  paths: readonly (readonly RouteCoordinate[])[];
 }
 
 type RouteState = 'choose' | 'loading' | 'ready' | 'none' | 'inactive' | 'conflict' | 'invalid' | 'error';
@@ -61,12 +61,11 @@ export class DriverRouteMapPage implements OnInit, OnDestroy {
   private readonly api = inject(FleetApiService);
   protected readonly live = inject(DriverLiveContext);
   protected readonly audio = new DriverAudioAlert();
+  protected readonly observedDirection = computed(() =>
+    qualifiedDirection(this.routeView()?.effective, this.live.ownPoint()));
   protected readonly compliance = computed(() => {
-    const point = this.live.ownPoint(), direction = this.routeView()?.effective.direction;
-    const revisionTime = direction ? Date.parse(direction.updatedAt) : NaN;
-    if (!point || !direction || point.directionId !== direction.id || !Number.isFinite(revisionTime) ||
-      Date.parse(point.position.fixTime) < revisionTime) return 'Route compliance unknown';
-    return point.routeCompliance === 'ON_ROUTE' ? 'On route' : point.routeCompliance === 'OFF_ROUTE' ? 'Off route' : 'Route compliance unknown';
+    const result = qualifiedCompliance(this.routeView()?.effective, this.live.ownPoint());
+    return result === 'ON_ROUTE' ? 'On route' : result === 'OFF_ROUTE' ? 'Off route' : 'Route compliance unknown';
   });
   protected readonly ownStatus = computed(() => this.live.ownPoint() ? 'Tracker location available' : 'Tracker status unknown');
   protected readonly mapVehicles = computed<readonly MapVehicle[]>(() => {
@@ -176,38 +175,18 @@ export class DriverRouteMapPage implements OnInit, OnDestroy {
     }
     this.state.set('loading');
     try {
-      // Plan activation between effective-route and route-detail reads must not mix revisions.
-      // Only a real race triggers the second paired read.
-      for (let attempt = 0; attempt < 2; attempt++) {
-        const effective = await firstValueFrom(this.api.effectiveRoute(vehicle.id));
-        if (epoch !== this.loadEpoch) return;
-        if (!effective) {
-          this.state.set('none');
-          return;
-        }
-        if (effective.direction.status !== 'ACTIVE' || !isValidRouteGeometry(effective.direction.geometry.coordinates)) {
-          this.state.set('invalid');
-          return;
-        }
-        const route = await firstValueFrom(this.api.getRoute(effective.direction.routeId));
-        if (epoch !== this.loadEpoch) return;
-        const publishedDirection = route.directions.find(({ id }) => id === effective.direction.id);
-        if (
-          route.status !== 'ACTIVE' ||
-          publishedDirection?.status !== 'ACTIVE' ||
-          !/^#[0-9A-Fa-f]{6}$/.test(route.routeColorHex) ||
-          !isValidRouteGeometry(publishedDirection.geometry.coordinates)
-        ) {
-          this.state.set('invalid');
-          return;
-        }
-        if (effective.direction.updatedAt !== publishedDirection.updatedAt) continue;
-        this.routeView.set({ effective: { ...effective, direction: publishedDirection }, route, coordinates: publishedDirection.geometry.coordinates });
-        this.state.set('ready');
+      const effective = await firstValueFrom(this.api.effectiveRoute(vehicle.id));
+      if (epoch !== this.loadEpoch) return;
+      if (!effective) { this.state.set('none'); return; }
+      const { route, directions } = effective;
+      if (route.id !== effective.routeId || route.status !== 'ACTIVE' ||
+        !/^#[0-9A-Fa-f]{6}$/.test(route.routeColorHex) || !directions.length ||
+        directions.some(d => d.routeId !== route.id || d.status !== 'ACTIVE' || !isValidRouteGeometry(d.geometry.coordinates))) {
+        this.state.set('invalid');
         return;
       }
-      this.routeError.set('The operating route changed while loading. Refresh the route to check its current geometry.');
-      this.state.set('error');
+      this.routeView.set({ effective, paths: directions.map(d => d.geometry.coordinates) });
+      this.state.set('ready');
     } catch (error: unknown) {
       if (epoch !== this.loadEpoch) return;
       if (['FORBIDDEN', 'NOT_FOUND', 'AUTH_REQUIRED', 'SESSION_REVOKED'].includes(apiErrorCode(error) ?? '')) {

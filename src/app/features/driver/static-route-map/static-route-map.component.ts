@@ -65,10 +65,9 @@ export class StaticRouteMapComponent implements AfterViewInit, OnChanges, OnDest
   private rendered = new Map<string, MapVehicle>();
   private loaded = false;
 
-  readonly coordinates = input.required<readonly RouteCoordinate[]>();
+  readonly paths = input.required<readonly (readonly RouteCoordinate[])[]>();
   readonly routeColor = input.required<string>();
-  readonly originName = input.required<string>();
-  readonly destinationName = input.required<string>();
+  readonly mapLabel = input.required<string>();
   readonly vehicles = input<readonly MapVehicle[]>([]);
   protected readonly hasOwn = computed(() => this.vehicles().some(v => v.own));
   protected readonly failed = signal(false);
@@ -85,7 +84,7 @@ export class StaticRouteMapComponent implements AfterViewInit, OnChanges, OnDest
 
   ngOnChanges(changes: SimpleChanges): void {
     if (!this.loaded || !this.map) return;
-    if (changes['coordinates'] || changes['routeColor']) this.renderRoute();
+    if (changes['paths'] || changes['routeColor']) this.renderRoute();
     if (changes['vehicles']) this.renderVehicles();
   }
 
@@ -153,22 +152,22 @@ export class StaticRouteMapComponent implements AfterViewInit, OnChanges, OnDest
 
   private renderRoute(): void {
     if (!this.map) return;
-    const coordinates = this.coordinates();
-    if (coordinates.length < 2) return;
-    const mutableCoordinates: [number, number][] = coordinates.map(([longitude, latitude]) => [longitude, latitude]);
-    const data: GeoJSON.FeatureCollection<GeoJSON.LineString | GeoJSON.Point> = {
-      type: 'FeatureCollection',
-      features: [
-        { type: 'Feature', properties: { endpoint: null }, geometry: { type: 'LineString', coordinates: mutableCoordinates } },
+    const paths = this.paths().filter(path => path.length >= 2);
+    const features: GeoJSON.Feature<GeoJSON.LineString | GeoJSON.Point>[] = [];
+    for (const path of paths) {
+      const coordinates = path.map(([longitude, latitude]): [number, number] => [longitude, latitude]);
+      features.push(
+        { type: 'Feature', properties: { endpoint: null }, geometry: { type: 'LineString', coordinates } },
         { type: 'Feature', properties: { endpoint: 'origin' }, geometry: { type: 'Point', coordinates: [...coordinates[0]] } },
         { type: 'Feature', properties: { endpoint: 'destination' }, geometry: { type: 'Point', coordinates: [...coordinates.at(-1)!] } },
-      ],
-    };
+      );
+    }
+    const data: GeoJSON.FeatureCollection<GeoJSON.LineString | GeoJSON.Point> = { type: 'FeatureCollection', features };
     const existing = this.map.getSource('official-route') as GeoJSONSource | undefined;
     if (existing) {
       existing.setData(data);
       this.map.setPaintProperty('official-route-line', 'line-color', this.routeColor());
-    } else {
+    } else if (features.length) {
       this.map.addSource('official-route', { type: 'geojson', data });
       this.map.addLayer({
         id: 'official-route-line',
@@ -194,7 +193,7 @@ export class StaticRouteMapComponent implements AfterViewInit, OnChanges, OnDest
     const incoming = this.vehicles();
     cancelAnimationFrame(this.frame);
     const previous = this.rendered;
-    if (!previous.size && incoming.length && this.coordinates().length < 2) this.fitRoute();
+    if (!previous.size && incoming.length && !this.paths().some(path => path.length >= 2)) this.fitRoute();
     const reducedMotion = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const started = performance.now();
     const update = (fraction: number) => {
@@ -234,7 +233,8 @@ export class StaticRouteMapComponent implements AfterViewInit, OnChanges, OnDest
   }
 
   private fitRoute(): void {
-    if (this.coordinates().length >= 2) this.map?.fitBounds(routeBounds(this.coordinates()), { animate: false, maxZoom: 16, padding: 40 });
+    const coordinates = this.paths().flat();
+    if (coordinates.length >= 2) this.map?.fitBounds(routeBounds(coordinates), { animate: false, maxZoom: 16, padding: 40 });
     else if (this.vehicles().length > 1) {
       const points = this.vehicles().map(v => [v.longitude, v.latitude] as const);
       // Reserve overlay space so the nearest/farthest marker is not hidden under a control.

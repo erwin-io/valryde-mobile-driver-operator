@@ -35,7 +35,7 @@
       <div class="section-row"><h2 id="driver-status-heading">Operational status</h2><app-status-pill [tone]="live.ownPoint() ? 'success' : 'unknown'">{{ live.ownPoint() ? 'Fresh' : 'Unknown' }}</app-status-pill></div>
       <div class="gps-card"><span class="icon-tile"><ion-icon name="pulse-outline" aria-hidden="true" /></span><div>
         @if (live.ownPoint(); as point) {
-          <h3>Fresh GPS tracker fix</h3><p>Last fix: {{ point.position.fixTime | date:'MMM d, h:mm a' }}</p><p>Route compliance: {{ point.routeCompliance === 'ON_ROUTE' ? 'On route' : point.routeCompliance === 'OFF_ROUTE' ? 'Off route' : 'Unknown' }}</p>
+          <h3>Fresh GPS tracker fix</h3><p>Last fix: {{ point.position.fixTime | date:'MMM d, h:mm a' }}</p><p>Route compliance: {{ compliance() }}</p>
         } @else {
           <h3>No fresh GPS tracker fix</h3>
           <p>{{ live.own()?.status === 'unavailable' ? 'Tracking is temporarily unavailable. This does not establish that the tracker is offline.' : assignmentNotice() ? 'An active assigned jeepney with valid GPS reports is required to show tracker status.' : 'Fresh reports appear here when your assigned jeepney’s tracker sends valid data.' }}</p>

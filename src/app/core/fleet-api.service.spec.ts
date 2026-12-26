@@ -53,7 +53,7 @@ describe('FleetApiService', () => {
 
   it('encodes path IDs', () => {
     api.effectiveRoute('a/b').subscribe();
-    http.expectOne('/api/jeepneys/a%2Fb/effective-route').flush({ effectiveRouteDirection: null });
+    http.expectOne('/api/jeepneys/a%2Fb/effective-route').flush({ effectiveRoute: null });
   });
 
   it('submits an application without empty notes', () => {
@@ -177,9 +177,9 @@ describe('FleetApiService', () => {
   });
 
   it('assigns a route direction to exactly one target', () => {
-    api.assignRoute('d-1', { jeepneyId: 'j-1' }).subscribe();
+    api.assignRoute('r-1', { jeepneyId: 'j-1' }).subscribe();
     const pending = http.expectOne('/api/route-assignments');
-    expect(pending.request.body).toEqual({ routeDirectionId: 'd-1', jeepneyId: 'j-1' });
+    expect(pending.request.body).toEqual({ routeId: 'r-1', jeepneyId: 'j-1' });
     pending.flush({ assignment: {} });
   });
 });

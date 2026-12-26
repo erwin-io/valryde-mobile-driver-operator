@@ -53,7 +53,7 @@ describe('Driver home presentation', () => {
     const api = {
       currentAssignment:()=>of({jeepneyId:'j1'}),
       listJeepneys:()=>of([{id:'j1',plateNo:'QA-123',status:'ACTIVE',colorHex:'#0054e9'}]),
-      effectiveRoute:()=>of({direction:{originName:'Parkmall',destinationName:'Urgello'}}),
+      effectiveRoute:()=>of({route:{id:'r-1',routeCode:'01K',publicName:'Parkmall – Urgello',status:'ACTIVE'},directions:[],direction:null}),
     };
     TestBed.configureTestingModule({providers:[provideRouter([]),{provide:FleetApiService,useValue:api}]});
     TestBed.overrideComponent(DriverHomePage,{set:{providers:[{provide:DriverLiveContext,useValue:live}]}});
@@ -63,11 +63,11 @@ describe('Driver home presentation', () => {
     await fixture.whenStable(); fixture.detectChanges();
     const host = fixture.nativeElement as HTMLElement;
     expect(host.textContent).toContain('QA-123');
-    expect(host.textContent).toContain('Parkmall → Urgello');
+    expect(host.textContent).toContain('01K · Parkmall – Urgello');
     own.set({status:'scope-lost',vehicles:[]});
     fixture.detectChanges();
     expect(host.textContent).toContain('Assignment access changed');
     expect(host.textContent).not.toContain('QA-123');
-    expect(host.textContent).not.toContain('Parkmall → Urgello');
+    expect(host.textContent).not.toContain('01K · Parkmall – Urgello');
   });
 });

@@ -10,7 +10,7 @@
           @for (g of live.groups(); track g.id) { <ion-select-option [value]="g.id">{{ g.name }}</ion-select-option> }
         </ion-select>
         <p>{{ live.groupPoints().length }} vehicles with fresh GPS positions</p>
-        <app-static-route-map [coordinates]="[]" routeColor="#0054E9" originName="Fleet group" destinationName="Live vehicles" [vehicles]="mapVehicles()"/>
+        <app-static-route-map [paths]="[]" routeColor="#0054E9" mapLabel="Fleet group live vehicle map" [vehicles]="mapVehicles()"/>
         @if (live.group()?.status !== 'available') { <div class="vr-notice vr-notice--warning" role="status"><div><strong>Live location unavailable</strong><p>Membership details remain available below.</p></div></div> }
         <ion-list class="members-list"><ion-item lines="none"><ion-label><h2>Group members</h2></ion-label></ion-item>
           @for (m of live.members(); track m.memberType === 'JEEPNEY' ? m.jeepneyId : m.driverId) {

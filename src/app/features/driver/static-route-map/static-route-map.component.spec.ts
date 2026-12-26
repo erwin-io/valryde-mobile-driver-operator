@@ -17,10 +17,9 @@ describe('StaticRouteMapComponent', () => {
       providers: [{ provide: STATIC_ROUTE_MAP_FACTORY, useValue: factory }],
     });
     const fixture = TestBed.createComponent(StaticRouteMapComponent);
-    fixture.componentRef.setInput('coordinates', [[123.89, 10.29], [123.91, 10.33]]);
+    fixture.componentRef.setInput('paths', [[[123.89, 10.29], [123.91, 10.33]], [[123.91,10.33],[123.90,10.31],[123.89,10.29]]]);
     fixture.componentRef.setInput('routeColor', '#E53935');
-    fixture.componentRef.setInput('originName', 'Carbon');
-    fixture.componentRef.setInput('destinationName', 'Lahug');
+    fixture.componentRef.setInput('mapLabel', 'Official route map T01');
     fixture.detectChanges();
     await new Promise((resolve) => setTimeout(resolve));
     await fixture.whenStable();
@@ -59,6 +58,8 @@ describe('StaticRouteMapComponent', () => {
   it('draws official geometry, fits/recenters, resizes and cleans up', async () => {
     const fixture = await render();
     expect(map['addSource']).toHaveBeenCalledWith('official-route', expect.objectContaining({ type: 'geojson' }));
+    const collection = map['addSource'].mock.calls[0][1].data;
+    expect(collection.features.filter((f: {geometry:{type:string}}) => f.geometry.type === 'LineString')).toHaveLength(2);
     expect(map['addLayer']).toHaveBeenCalledTimes(2);
     expect(map['fitBounds']).toHaveBeenCalledTimes(1);
     expect(observe).toHaveBeenCalled();
@@ -69,7 +70,7 @@ describe('StaticRouteMapComponent', () => {
     expect(map['resize']).toHaveBeenCalledTimes(1);
 
     map['getSource'].mockReturnValue(source as unknown as GeoJSONSource);
-    fixture.componentRef.setInput('coordinates', [[123.88, 10.28], [123.92, 10.34]]);
+    fixture.componentRef.setInput('paths', [[[123.88, 10.28], [123.92, 10.34]]]);
     fixture.componentRef.setInput('routeColor', '#1565C0');
     fixture.detectChanges();
     expect(source.setData).toHaveBeenCalled();
@@ -88,10 +89,9 @@ describe('StaticRouteMapComponent', () => {
       providers: [{ provide: STATIC_ROUTE_MAP_FACTORY, useValue: factory }],
     });
     const fixture = TestBed.createComponent(StaticRouteMapComponent);
-    fixture.componentRef.setInput('coordinates', [[123.89, 10.29], [123.91, 10.33]]);
+    fixture.componentRef.setInput('paths', [[[123.89, 10.29], [123.91, 10.33]], [[123.91,10.33],[123.90,10.31],[123.89,10.29]]]);
     fixture.componentRef.setInput('routeColor', '#E53935');
-    fixture.componentRef.setInput('originName', 'Carbon');
-    fixture.componentRef.setInput('destinationName', 'Lahug');
+    fixture.componentRef.setInput('mapLabel', 'Official route map T01');
     fixture.detectChanges();
     fixture.destroy();
     resolveFactory(map as unknown as MapLibreMap);
@@ -123,7 +123,7 @@ describe('StaticRouteMapComponent', () => {
 
   it('fits all fresh group vehicles when there is no official route; recenter uses only current points', async () => {
     const fixture = await render();
-    fixture.componentRef.setInput('coordinates', []);
+    fixture.componentRef.setInput('paths', []);
     const first = {id:'v1',plate:'TEST 123',color:'#D97706',own:true,longitude:123.9025,latitude:10.306,heading:32,fixTime:'2026-12-23T08:00:00Z'};
     const second = {...first,id:'v2',plate:'OTHER 222',own:false,longitude:123.909,latitude:10.319};
     fixture.componentRef.setInput('vehicles', [first, second]);

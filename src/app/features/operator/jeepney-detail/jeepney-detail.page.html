@@ -69,8 +69,8 @@
                   <ion-item>
                     <ion-label class="ion-text-wrap">
                       <p>{{ r.source === 'DIRECT' ? 'Assigned directly' : 'Inherited from a group' }}</p>
-                      <h2>{{ r.direction.originName }} → {{ r.direction.destinationName }}</h2>
-                      <p>{{ r.direction.directionLabel }}</p>
+                      <h2>{{ r.route.routeCode === r.route.publicName ? r.route.routeCode : r.route.routeCode + ' · ' + r.route.publicName }}</h2>
+                      <p>{{ r.direction ? r.direction.directionLabel : 'Current direction unknown' }}</p>
                     </ion-label>
                   </ion-item>
                 </ion-list>

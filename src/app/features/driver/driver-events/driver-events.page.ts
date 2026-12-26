@@ -11,6 +11,8 @@ import { RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { firstValueFrom } from 'rxjs';
 import { FleetApiService } from "../../../core/fleet-api.service";
+import { qualifiedCompliance } from "../route-observation";
+import type { EffectiveRoute } from "../../../core/fleet.models";
 import { DriverLiveContext } from "../driver-live-context";
 
 @Component({
@@ -23,21 +25,21 @@ import { DriverLiveContext } from "../driver-live-context";
 export class DriverEventsPage implements OnInit, OnDestroy {
   protected readonly live = inject(DriverLiveContext);
   private readonly api = inject(FleetApiService);
-  private direction = signal<string | null>(null);
+  private effective = signal<EffectiveRoute | null>(null);
   protected readonly loading = signal(false);
   protected readonly failed = signal(false);
   protected readonly compliance = computed(() => {
-    const p = this.live.ownPoint();
-    return !p || !this.direction() || p.directionId !== this.direction() ? 'Unknown' : p.routeCompliance === 'ON_ROUTE' ? 'On route' : p.routeCompliance === 'OFF_ROUTE' ? 'Off route' : 'Unknown';
+    const result = qualifiedCompliance(this.effective(), this.live.ownPoint());
+    return result === 'ON_ROUTE' ? 'On route' : result === 'OFF_ROUTE' ? 'Off route' : 'Unknown';
   });
   private epoch = 0;
   private entered = false;
   ngOnInit(): void { void this.load(); }
   ionViewWillEnter(): void { if (this.entered) void this.load(); }
-  ionViewWillLeave(): void { ++this.epoch; this.live.stop(); this.direction.set(null); }
+  ionViewWillLeave(): void { ++this.epoch; this.live.stop(); this.effective.set(null); }
   ngOnDestroy(): void { this.ionViewWillLeave(); }
   protected async load(): Promise<void> {
-    const epoch = ++this.epoch; this.live.stop(); this.direction.set(null); this.loading.set(true); this.failed.set(false);
+    const epoch = ++this.epoch; this.live.stop(); this.effective.set(null); this.loading.set(true); this.failed.set(false);
     try {
       const assignment = await firstValueFrom(this.api.currentAssignment());
       if (!assignment) return;
@@ -45,7 +47,7 @@ export class DriverEventsPage implements OnInit, OnDestroy {
       if (!vehicle) return;
       const route = await firstValueFrom(this.api.effectiveRoute(vehicle.id));
       if (epoch !== this.epoch) return;
-      this.direction.set(route?.direction.status === 'ACTIVE' ? route.direction.id : null);
+      this.effective.set(route);
       this.live.start(assignment,vehicle);
     } catch { if (epoch === this.epoch) this.failed.set(true); }
     finally { this.entered = true; if (epoch === this.epoch) this.loading.set(false); }

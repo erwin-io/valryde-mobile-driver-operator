@@ -6,6 +6,7 @@ import { catchError, combineLatest, map, merge, of, switchMap, takeWhile, timeou
 export type TrackingScope = 'route-direction' | 'fleet-group' | 'driver-self';
 export interface Vehicle {
   jeepneyId: string;
+  routeId: string | null;
   directionId: string | null;
   routeCompliance: 'ON_ROUTE' | 'OFF_ROUTE' | 'UNKNOWN';
   availableUntil: string;
@@ -45,16 +46,17 @@ export function decodeSnapshot(value: unknown, kind: TrackingScope, id: string):
   const rows: unknown[] = data['vehicles'];
   const vehicles: Vehicle[] = rows.map(raw => {
     const v = record(raw), p = record(v['position']);
-    const jeepneyId = v['jeepneyId'], directionId = v['directionId'], routeCompliance = v['routeCompliance'];
+    const jeepneyId = v['jeepneyId'], routeId = v['routeId'], directionId = v['directionId'], routeCompliance = v['routeCompliance'];
     const availableUntil = timestamp(v['availableUntil']), fixTime = timestamp(p['fixTime']);
     const heading = number(p['heading'], 0, 360);
     if (typeof jeepneyId !== 'string' || !uuid.test(jeepneyId) || seen.has(jeepneyId) ||
+        (routeId !== null && (typeof routeId !== 'string' || !uuid.test(routeId))) ||
         (directionId !== null && (typeof directionId !== 'string' || !uuid.test(directionId))) ||
         (routeCompliance !== 'ON_ROUTE' && routeCompliance !== 'OFF_ROUTE' && routeCompliance !== 'UNKNOWN') ||
         (kind === 'route-direction' && (directionId !== id || routeCompliance !== 'ON_ROUTE')) ||
         (kind === 'driver-self' && jeepneyId !== id) || heading === 360 || Date.parse(fixTime) > Date.parse(snapshotAt)) throw new Error('Invalid tracking position');
     seen.add(jeepneyId);
-    return { jeepneyId, directionId, routeCompliance, availableUntil,
+    return { jeepneyId, routeId, directionId, routeCompliance, availableUntil,
       position: { latitude: number(p['latitude'], -90, 90), longitude: number(p['longitude'], -180, 180), heading, fixTime } };
   });
   return { availability, snapshotAt, vehicles };

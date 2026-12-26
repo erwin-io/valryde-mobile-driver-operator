@@ -4,7 +4,7 @@ const jeepneyId='a1111111-1111-4111-8111-111111111111', driverId='b1111111-1111-
 const other='c1111111-1111-4111-8111-111111111111';
 const jeepney={memberType:'JEEPNEY',jeepneyId,plateNo:'TEST 123',colorHex:'#155E75',status:'ACTIVE',activeDriverId:driverId};
 const driver={memberType:'DRIVER',driverId,displayName:'Fixture driver',status:'ACTIVE',activeJeepneyId:jeepneyId};
-const row={jeepneyId,directionId:null,routeCompliance:'UNKNOWN' as const,availableUntil:'2026-12-22T04:30:00Z',position:{latitude:10.3,longitude:123.9,heading:60,fixTime:'2026-12-22T04:29:45Z'}};
+const row={jeepneyId,routeId:null,directionId:null,routeCompliance:'UNKNOWN' as const,availableUntil:'2026-12-22T04:30:00Z',position:{latitude:10.3,longitude:123.9,heading:60,fixTime:'2026-12-22T04:29:45Z'}};
 describe('Driver group scoped identity',()=>{
   it('joins only active group rows and matching driver assignment',()=>{
     const members=decodeGroupMembers([jeepney,driver]);

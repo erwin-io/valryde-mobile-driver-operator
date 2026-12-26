@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { afterEach, describe, expect, it } from 'vitest';
 import { decodeOperatorSnapshot, ageOperatorSnapshot, summarizeVehicles, OperatorTrackingService } from './operator-tracking.service';
-import { buildDirectionSummary, buildGroupSummary } from "./operator-transit-summary/operator-transit-summary.page";
+import { buildRouteSummary, buildGroupSummary } from "./operator-transit-summary/operator-transit-summary.page";
 import { permittedGroupVehicles } from "./operator-group-live/operator-group-live.page";
 import { groupGeoJson } from "./operator-group-map/operator-group-map.component";
 import type { Vehicle } from "../../core/scoped-mobile-tracking";
@@ -12,8 +12,8 @@ const a='10000000-0000-4000-8000-000000000001',b='10000000-0000-4000-8000-000000
 const g='10000000-0000-4000-8000-000000000003',d='10000000-0000-4000-8000-000000000004';
 const now='2026-12-23T10:00:00.000Z', until='2026-12-23T10:00:30.000Z';
 const position={latitude:10.3157,longitude:123.8854,heading:20,speedKph:15,fixTime:now};
-const online={jeepneyId:a,directionId:d,assignedDirectionId:d,groupIds:[g],plateNo:'ABC 123',colorHex:'#123456',trackerStatus:'ONLINE',motionStatus:'MOVING',locationStatus:'CURRENT',routeCompliance:'OFF_ROUTE',availableUntil:until,position};
-const offline={...online,jeepneyId:b,directionId:null,assignedDirectionId:null,groupIds:[],trackerStatus:'OFFLINE',motionStatus:'UNKNOWN',locationStatus:'NONE',routeCompliance:'UNKNOWN',availableUntil:null,position:null};
+const online={jeepneyId:a,routeId:d,directionId:d,assignedRouteId:d,groupIds:[g],plateNo:'ABC 123',colorHex:'#123456',trackerStatus:'ONLINE',motionStatus:'MOVING',locationStatus:'CURRENT',routeCompliance:'OFF_ROUTE',availableUntil:until,position};
+const offline={...online,jeepneyId:b,routeId:null,directionId:null,assignedRouteId:null,groupIds:[],trackerStatus:'OFFLINE',motionStatus:'UNKNOWN',locationStatus:'NONE',routeCompliance:'UNKNOWN',availableUntil:null,position:null};
 const envelope=(vehicles:unknown[])=>({schemaVersion:1,complete:true,snapshotAt:now,vehicles});
 
 describe('operator scope snapshot',()=>{
@@ -37,15 +37,17 @@ describe('operator scope snapshot',()=>{
     expect(()=>decodeOperatorSnapshot(envelope([{...online,position:{...position,latitude:91}}]),0)).toThrow();
     expect(()=>decodeOperatorSnapshot(envelope([{...online,position:{...position,fixTime:until}}]),0)).toThrow();
   });
-  it('computes assigned directions and overlapping group summaries without guessing',()=>{
+  it('computes assigned routes and overlapping group summaries without guessing',()=>{
     const rows=decodeOperatorSnapshot(envelope([online,offline]),0).vehicles;
-    expect(buildDirectionSummary(rows,new Map([[d,'Direction 1']]))?.map(x=>[x.name,x.metrics.total])).toEqual([['Direction 1',1],['No single active direction',1]]);
+    expect(buildRouteSummary(rows,new Map([[d,'Route 1']]))?.map(x=>[x.name,x.metrics.total])).toEqual([['Route 1',1],['No single active route',1]]);
+    const noObservedDirection = decodeOperatorSnapshot(envelope([{...online, directionId:null,routeCompliance:'OFF_ROUTE'}]),0).vehicles;
+    expect(buildRouteSummary(noObservedDirection,new Map([[d,'Route 1']]))?.[0].metrics).toMatchObject({total:1,offRoute:1});
     expect(buildGroupSummary(rows,new Map([[g,'Group 1']]))?.map(x=>[x.name,x.metrics.total])).toEqual([['Group 1',1],['No active fleet group',1]]);
-    expect(buildDirectionSummary([{...rows[0],assignedDirectionId:undefined}],new Map())).toBeNull();
+    expect(buildRouteSummary([{...rows[0],assignedRouteId:undefined}],new Map())).toBeNull();
     expect(buildGroupSummary([{...rows[0],groupIds:undefined}],new Map())).toBeNull();
   });
   it('renders only permitted active member coordinates and clears on scope loss',()=>{
-    const rows:Vehicle[]=[{jeepneyId:a,directionId:d,routeCompliance:'OFF_ROUTE',availableUntil:until,position},{jeepneyId:b,directionId:d,routeCompliance:'ON_ROUTE',availableUntil:until,position}];
+    const rows:Vehicle[]=[{jeepneyId:a,routeId:d,directionId:d,routeCompliance:'OFF_ROUTE',availableUntil:until,position},{jeepneyId:b,routeId:d,directionId:d,routeCompliance:'ON_ROUTE',availableUntil:until,position}];
     const members=[{jeepneyId:a,plateNo:'ABC 123',colorHex:'#123456',status:'ACTIVE' as const}];
     const visible=permittedGroupVehicles(members,{status:'available',vehicles:rows});
     expect(visible.map(x=>x.jeepneyId)).toEqual([a]);

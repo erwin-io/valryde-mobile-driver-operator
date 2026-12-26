@@ -8,7 +8,7 @@ const id = 'a1111111-1111-4111-8111-111111111111';
 const jeepney = 'a2222222-2222-4222-8222-222222222222';
 const now = '2026-12-22T04:20:00Z';
 const position = { latitude: 10.31, longitude: 123.9, heading: 42, fixTime: now };
-const v = { jeepneyId: jeepney, directionId: id, routeCompliance: 'ON_ROUTE',
+const v = { jeepneyId: jeepney, routeId: id, directionId: id, routeCompliance: 'ON_ROUTE',
   position, availableUntil: '2026-12-22T04:20:04Z' };
 const payload = { schemaVersion: 1, availability: 'AVAILABLE', scope: { kind: 'route-direction', id },
   snapshotAt: now, vehicles: [v] };
@@ -28,6 +28,12 @@ describe('scoped REST tracking', () => {
     expect(() => decodeSnapshot({ ...own, vehicles: [v,v] }, 'driver-self', jeepney)).toThrow();
     expect(() => decodeSnapshot({ ...own, vehicles: [{ ...v, jeepneyId:id }] }, 'driver-self', jeepney)).toThrow();
     expect(() => decodeSnapshot({ ...own, vehicles: [{ ...v, position:{...position, latitude:99} }] }, 'driver-self', jeepney)).toThrow();
+  });
+  it('preserves a route-wide off-route observation without fabricating a direction', () => {
+    const row = {...v, directionId:null, routeCompliance:'OFF_ROUTE'};
+    const own = {...payload,scope:{kind:'driver-self',id:jeepney},vehicles:[row]};
+    expect(decodeSnapshot(own,'driver-self',jeepney).vehicles).toEqual([row]);
+    expect(() => decodeSnapshot({...own,vehicles:[{...row,routeId:'not-a-route'}]},'driver-self',jeepney)).toThrow();
   });
   it('expires delayed fixes independently while fresh peers remain visible', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout','setInterval','clearTimeout','clearInterval','performance'] });

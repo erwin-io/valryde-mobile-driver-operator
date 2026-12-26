@@ -113,9 +113,9 @@ check(Array.isArray(requests) && requests.length > 0, 'Operator A sees fixture G
 check(Array.isArray(routes?.routes) && routes.routes.length > 0, 'public official route catalogue is available');
 
 const effective = await request(`/jeepneys/${fixtures.activeJeepneyA}/effective-route`, { token: driverAToken });
-check(effective?.effectiveRouteDirection?.source === 'DIRECT', 'Driver A resolves the direct official route');
+check(effective?.effectiveRoute?.source === 'DIRECT', 'Driver A resolves the direct official route');
 const noAssignment = await request(`/jeepneys/${fixtures.noAssignmentJeepneyA}/effective-route`, { token: operatorAToken });
-check(noAssignment?.effectiveRouteDirection === null, 'unassigned fixture jeepney has no effective route');
+check(noAssignment?.effectiveRoute === null, 'unassigned fixture jeepney has no effective route');
 
 const operatorBJeepneys = await request('/jeepneys', { token: operatorBToken });
 check(

@@ -1,6 +1,6 @@
 
     <div class="map-frame">
-      <div #mapContainer class="map" role="img" [attr.aria-label]="'Official route map from ' + originName() + ' to ' + destinationName()"></div>
+      <div #mapContainer class="map" role="img" [attr.aria-label]="mapLabel()"></div>
       <ion-button class="recenter" size="small" fill="solid" aria-label="Recenter route map" (click)="recenter()">
         <ion-icon name="locate-outline" slot="start" aria-hidden="true" /> Recenter
       </ion-button>

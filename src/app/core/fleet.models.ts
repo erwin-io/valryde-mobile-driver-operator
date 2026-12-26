@@ -77,12 +77,15 @@ export interface RouteDirection {
   updatedAt: string;
 }
 
-export interface EffectiveRouteDirection {
+export interface EffectiveRoute {
   source: 'DIRECT' | 'GROUP';
   assignmentId: string;
   groupId: string | null;
   activeFrom: string;
-  direction: RouteDirection;
+  routeId: string;
+  route: Omit<TransitRoute, 'directions'>;
+  directions: RouteDirection[];
+  direction: RouteDirection | null;
 }
 
 export interface GpsSetupRequest {

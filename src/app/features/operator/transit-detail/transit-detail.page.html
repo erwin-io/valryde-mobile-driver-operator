@@ -14,6 +14,7 @@
         } @else if (route(); as r) {
           <div class="fleet-intro route-detail-intro"><span class="route-badge" [style.background]="badgeColor(r.routeColorHex)" [style.color]="badgeForeground(r.routeColorHex)">{{ r.routeCode }}</span><h1>{{ routeTitle(r) }}</h1></div>
           @if (r.description) { <p class="supporting-text route-description">{{ r.description }}</p> }
+          <ion-button expand="block" [disabled]="assigning() || r.status !== 'ACTIVE' || options().length === 0" (click)="choose()">Assign route</ion-button>
           @if (notice()) {
             <ion-note [color]="noticeIsError() ? 'danger' : 'success'" role="status">{{ notice() }}</ion-note>
           }
@@ -30,7 +31,6 @@
                   <h2>{{ d.originName }} → {{ d.destinationName }}</h2>
                   <p>{{ d.directionLabel }} · corridor {{ d.corridorM }} m</p>
                 </ion-label>
-                <ion-button slot="end" fill="outline" size="small" [disabled]="assigning() || d.status !== 'ACTIVE' || options().length === 0" (click)="choose(d)">Assign</ion-button>
               </ion-item>
             }
           </ion-list>
@@ -39,8 +39,8 @@
         <ion-alert
           [isOpen]="picking() !== null"
           header="Assign to"
-          [subHeader]="picking() ? picking()!.originName + ' → ' + picking()!.destinationName : ''"
-          message="This replaces the target's current route assignment."
+          [subHeader]="picking() ? picking()!.routeCode : ''"
+          message="This replaces the target's current permanent route assignment. GPS determines its current direction."
           [inputs]="alertInputs()"
           [buttons]="alertButtons"
           (didDismiss)="picking.set(null)"

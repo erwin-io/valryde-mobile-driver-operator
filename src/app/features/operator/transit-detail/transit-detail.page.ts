@@ -21,7 +21,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { apiErrorCode, apiErrorMessage } from "../../../core/api-error";
 import { FleetApiService } from "../../../core/fleet-api.service";
-import type { RouteAssignmentTarget, RouteDirection, TransitRoute } from "../../../core/fleet.models";
+import type { RouteAssignmentTarget, TransitRoute } from "../../../core/fleet.models";
 import { StatePanelComponent } from "../../../shared/state-panel/state-panel.component";
 
 interface TargetOption {
@@ -68,7 +68,7 @@ export class TransitDetailPage implements OnDestroy {
   protected readonly error = signal<string | null>(null);
   protected readonly route = signal<TransitRoute | null>(null);
   protected readonly options = signal<TargetOption[]>([]);
-  protected readonly picking = signal<RouteDirection | null>(null);
+  protected readonly picking = signal<TransitRoute | null>(null);
   protected readonly alertInputs = signal<{ type: 'radio'; label: string; value: string; checked: boolean }[]>([]);
   protected readonly assigning = signal(false);
   protected readonly notice = signal<string | null>(null);
@@ -124,24 +124,25 @@ export class TransitDetailPage implements OnDestroy {
     }
   }
 
-  protected choose(direction: RouteDirection): void {
-    if (!this.visible || this.loading() || direction.status !== 'ACTIVE' || this.assigning()) return;
+  protected choose(): void {
+    const route = this.route();
+    if (!this.visible || this.loading() || !route || route.status !== 'ACTIVE' || this.options().length === 0 || this.assigning()) return;
     this.notice.set(null);
     this.alertInputs.set(this.options().map((o) => ({ type: 'radio', label: o.label, value: o.value, checked: false })));
-    this.picking.set(direction);
+    this.picking.set(route);
   }
 
   protected async assign(value: string | undefined): Promise<void> {
-    const direction = this.picking();
+    const route = this.picking();
     const option = this.options().find((o) => o.value === value);
-    if (!this.visible || !direction || !option || this.assigning()) return;
+    if (!this.visible || !route || !option || this.assigning()) return;
     const epoch = this.viewEpoch;
     this.assigning.set(true);
     try {
-      await firstValueFrom(this.api.assignRoute(direction.id, option.target));
+      await firstValueFrom(this.api.assignRoute(route.id, option.target));
       if (epoch !== this.viewEpoch) return;
       this.noticeIsError.set(false);
-      this.notice.set(`${option.label} now uses ${direction.originName} → ${direction.destinationName}.`);
+      this.notice.set(`${option.label} now uses ${route.routeCode}.`);
     } catch (error: unknown) {
       if (epoch !== this.viewEpoch) return;
       this.noticeIsError.set(true);
