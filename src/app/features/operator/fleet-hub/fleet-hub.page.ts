@@ -20,6 +20,7 @@ import { FleetApiService } from "../../../core/fleet-api.service";
   standalone: true,
   imports: [RouterLink, IonContent, IonHeader, IonIcon, IonItem, IonLabel, IonList, IonNote, IonTitle, IonToolbar],
   templateUrl: './fleet-hub.page.html',
+  styleUrl: '../../../shared/styles/fleet-list.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FleetHubPage {
@@ -42,7 +43,7 @@ export class FleetHubPage {
 
   protected async load(): Promise<void> {
     const epoch = ++this.loadEpoch;
-    // Counts are a convenience; on failure they stay "—" and each list shows its own error.
+    // Counts are a convenience; on failure they are unavailable and each list shows its own error.
     const [jeepneys, groups, drivers] = await Promise.allSettled([
       firstValueFrom(this.api.listJeepneys()),
       firstValueFrom(this.api.listGroups()),

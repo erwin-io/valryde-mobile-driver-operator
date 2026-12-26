@@ -6,10 +6,8 @@ import { IonButton } from '@ionic/angular/ion-button';
 import { IonButtons } from '@ionic/angular/ion-buttons';
 import { IonContent } from '@ionic/angular/ion-content';
 import { IonHeader } from '@ionic/angular/ion-header';
+import { IonTextarea } from '@ionic/angular/ion-textarea';
 import { IonInput } from '@ionic/angular/ion-input';
-import { IonItem } from '@ionic/angular/ion-item';
-import { IonList } from '@ionic/angular/ion-list';
-import { IonNote } from '@ionic/angular/ion-note';
 import { IonSpinner } from '@ionic/angular/ion-spinner';
 import { IonTitle } from '@ionic/angular/ion-title';
 import { IonSegment } from '@ionic/angular/ion-segment';
@@ -32,9 +30,7 @@ import { StatePanelComponent } from "../../../shared/state-panel/state-panel.com
     IonContent,
     IonHeader,
     IonInput,
-    IonItem,
-    IonList,
-    IonNote,
+    IonTextarea,
     IonSpinner,
       IonTitle,
     IonSegment,
@@ -43,7 +39,7 @@ import { StatePanelComponent } from "../../../shared/state-panel/state-panel.com
     StatePanelComponent,
   ],
   templateUrl: './group-form.page.html',
-  styleUrl: "./group-form.page.scss",
+  styleUrl: "../../../shared/styles/fleet-form.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GroupFormPage {

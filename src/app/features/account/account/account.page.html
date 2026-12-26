@@ -1,49 +1,69 @@
-
-    <ion-header>
-      <ion-toolbar><ion-title>Account</ion-title></ion-toolbar>
-    </ion-header>
-    <ion-content class="page-content">
-      <main class="page-stack">
-        <ion-list inset="true">
-          <ion-item>
-            <ion-label><p>Name</p><h2>{{ session.user()?.displayName }}</h2></ion-label>
-          </ion-item>
-          <ion-item>
-            <ion-label><p>Email</p><h2 class="account-email">{{ session.user()?.email }}</h2></ion-label>
-          </ion-item>
-          <ion-item>
-            <ion-label><p>Workspace</p><h2>{{ activeLabel() }}</h2></ion-label>
-          </ion-item>
-          <ion-item>
-            <ion-label>
-              <p>This device</p>
-              <h2>{{ persistent ? 'Signed in securely on this device' : 'Signed in for this browser tab only' }}</h2>
-            </ion-label>
-          </ion-item>
-        </ion-list>
-
-        <ion-list inset="true">
-          <ion-item [routerLink]="'profile'" detail="true"><ion-label>Edit profile</ion-label></ion-item>
-          <ion-item [routerLink]="'password'" detail="true"><ion-label>Change password</ion-label></ion-item>
-          <ion-item [routerLink]="'email'" detail="true"><ion-label>Change email</ion-label></ion-item>
-        </ion-list>
-
+<ion-header>
+  <ion-toolbar><ion-title>Account</ion-title></ion-toolbar>
+</ion-header>
+<ion-content>
+  <main class="account-layout">
+    @if (session.user(); as user) {
+      <div class="profile-heading">
+        <div class="profile-avatar" aria-hidden="true">{{ user.displayName.slice(0, 1).toUpperCase() }}</div>
+        <div>
+          <span class="account-eyebrow">YOUR PROFILE</span>
+          <h1>{{ user.displayName }}</h1>
+        </div>
+      </div>
+      <ion-list class="profile-list" inset>
+        <ion-list-header><ion-label>Profile</ion-label></ion-list-header>
+        <ion-item button detail [routerLink]="'profile'">
+          <ion-label
+            ><p>Name</p>
+            <h2>{{ user.displayName }}</h2></ion-label
+          >
+        </ion-item>
+        <ion-item button detail [routerLink]="'email'">
+          <ion-label
+            ><p>Email</p>
+            <h2>{{ user.email }}</h2></ion-label
+          >
+          <ion-note slot="end">{{ user.emailVerified ? "Verified" : "Not verified" }}</ion-note>
+        </ion-item>
+        <ion-item button detail [routerLink]="'password'"><ion-label>Change password</ion-label></ion-item>
+      </ion-list>
+      <ion-list class="profile-list" inset>
+        <ion-list-header><ion-label>Workspace</ion-label></ion-list-header>
+        <ion-item>
+          <ion-label
+            ><p>Active role</p>
+            <h2>{{ activeLabel() }}</h2></ion-label
+          >
+        </ion-item>
         @if (otherRole(); as role) {
-          <ion-button id="switch-workspace" expand="block" fill="outline">Switch to {{ label(role) }} workspace</ion-button>
+          <ion-item button detail id="switch-workspace">
+            <ion-label>Switch to {{ label(role) }} workspace</ion-label>
+          </ion-item>
           <ion-alert
             trigger="switch-workspace"
             [header]="'Switch to ' + label(role) + '?'"
             message="You'll see only what your account is authorized to manage as {{ label(role) }}."
-            [buttons]="[{ text: 'Cancel', role: 'cancel' }, { text: 'Switch', handler: switchTo(role) }]"
+            [buttons]="[
+              { text: 'Cancel', role: 'cancel' },
+              { text: 'Switch', handler: switchTo(role) },
+            ]"
           />
         }
-
-        <ion-button id="sign-out" expand="block" color="danger" fill="outline">Sign out</ion-button>
-        <ion-alert
-          trigger="sign-out"
-          header="Sign out?"
-          message="You'll need to sign in again on this device."
-          [buttons]="signOutButtons"
-        />
-      </main>
-    </ion-content>
+      </ion-list>
+      <ion-button class="action" id="sign-out" expand="block" color="medium" fill="outline"
+        >Sign out</ion-button
+      >
+      <ion-alert
+        trigger="sign-out"
+        header="Sign out?"
+        message="You'll need to sign in again on this device."
+        [buttons]="signOutButtons"
+      />
+      <p class="fine-print">
+        {{ persistent ? "Signed in securely on this device." : "Signed in for this browser tab only." }}
+      </p>
+      <p class="fine-print">Signing out removes your session from this device only.</p>
+    }
+  </main>
+</ion-content>

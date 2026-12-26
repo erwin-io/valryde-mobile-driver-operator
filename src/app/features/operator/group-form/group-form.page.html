@@ -14,25 +14,26 @@
         } @else if (missing()) {
           <app-state-panel panelId="group-missing" icon="people-outline" title="Group not available" message="It does not exist or is not one of your groups." />
         } @else {
+          <p class="supporting-text task-intro">Organize vehicles and drivers into a named group.</p>
           <form class="form-card" [formGroup]="form" (ngSubmit)="save()">
-            <ion-list lines="none">
-              <ion-item>
-                <ion-input fill="outline" required label="Group name" labelPlacement="stacked" formControlName="name" maxlength="120" [counter]="true" errorText="Enter a name of 1–120 characters." />
-              </ion-item>
-              <ion-item>
-                <ion-input fill="outline" label="Description (optional)" labelPlacement="stacked" formControlName="description" [counter]="true" maxlength="1000" />
-              </ion-item>
+            <div class="fields">
+              <div class="field">
+                <ion-input fill="outline" required label="Group name" labelPlacement="floating" mode="md" formControlName="name" maxlength="120" [counter]="true" errorText="Enter a name of 1–120 characters." />
+              </div>
+              <div class="field">
+                <ion-textarea fill="outline" label="Description (optional)" rows="3" labelPlacement="floating" mode="md" formControlName="description" [counter]="true" maxlength="1000" />
+              </div>
               @if (groupId) {
-                <ion-item>
-                  <ion-segment formControlName="status" aria-label="Group status">
+                <div class="field">
+                  <span class="field-label">Group status</span><ion-segment mode="ios" formControlName="status" aria-label="Group status">
                     <ion-segment-button value="ACTIVE">Active</ion-segment-button>
                     <ion-segment-button value="INACTIVE">Inactive</ion-segment-button>
                   </ion-segment>
-                </ion-item>
+                </div>
               }
-            </ion-list>
+            </div>
             @if (failure()) {
-              <ion-note color="danger" role="alert">{{ failure() }}</ion-note>
+              <div class="vr-notice vr-notice--danger" role="alert"><strong>{{ failure() }}</strong></div>
             }
             <ion-button type="submit" expand="block" size="large" [disabled]="saving()">{{ saving() ? 'Saving…' : groupId ? 'Save changes' : 'Create group' }}</ion-button>
           </form>

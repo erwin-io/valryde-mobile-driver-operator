@@ -1,4 +1,8 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { IonIcon } from '@ionic/angular/ion-icon';
+import { addIcons } from 'ionicons';
+import { informationCircleOutline, warningOutline } from 'ionicons/icons';
+import { badgeColor, badgeForeground, routeTitle } from '../route-presentation';
+import { ChangeDetectionStrategy, Component, type OnDestroy, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { IonAlert } from '@ionic/angular/ion-alert';
 import { IonBackButton } from '@ionic/angular/ion-back-button';
@@ -36,6 +40,7 @@ interface TargetOption {
     IonButtons,
     IonContent,
     IonHeader,
+    IonIcon,
     IonItem,
     IonLabel,
     IonList,
@@ -46,10 +51,18 @@ interface TargetOption {
     StatePanelComponent,
   ],
   templateUrl: './transit-detail.page.html',
+  styleUrl: '../../../shared/styles/fleet-list.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class TransitDetailPage {
+export class TransitDetailPage implements OnDestroy {
+  protected readonly badgeColor = badgeColor;
+  protected readonly badgeForeground = badgeForeground;
+  protected readonly routeTitle = routeTitle;
   private readonly api = inject(FleetApiService);
+  private visible = true;
+  private entered = false;
+  private viewEpoch = 0;
+  private loadEpoch = 0;
   private readonly routeId = inject(ActivatedRoute).snapshot.paramMap.get('routeId') ?? '';
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
@@ -66,16 +79,38 @@ export class TransitDetailPage {
   ];
 
   constructor() {
+    addIcons({ informationCircleOutline, warningOutline });
     void this.load();
   }
 
+  ionViewWillEnter(): void {
+    this.visible = true;
+    if (this.entered) void this.load();
+    this.entered = true;
+  }
+
+  ionViewWillLeave(): void {
+    this.visible = false;
+    ++this.viewEpoch;
+    ++this.loadEpoch;
+    this.picking.set(null);
+    this.alertInputs.set([]);
+    this.notice.set(null);
+  }
+
+  ngOnDestroy(): void { this.ionViewWillLeave(); }
+
   private async load(): Promise<void> {
+    const epoch = ++this.loadEpoch;
+    this.loading.set(true);
+    this.error.set(null);
     try {
       const [route, jeepneys, groups] = await Promise.all([
         firstValueFrom(this.api.getRoute(this.routeId)),
         firstValueFrom(this.api.listJeepneys()),
         firstValueFrom(this.api.listGroups()),
       ]);
+      if (epoch !== this.loadEpoch) return;
       this.route.set(route);
       // Targets come only from the Operator-scoped lists; the server re-checks ownership (403 otherwise).
       this.options.set([
@@ -83,14 +118,14 @@ export class TransitDetailPage {
         ...groups.filter(g => g.status === 'ACTIVE').map((g) => ({ label: `Group ${g.name}`, value: `g:${g.id}`, target: { groupId: g.id } })),
       ]);
     } catch (error: unknown) {
-      this.error.set(apiErrorMessage(error, 'This route could not be loaded.'));
+      if (epoch === this.loadEpoch) this.error.set(apiErrorMessage(error, 'This route could not be loaded.'));
     } finally {
-      this.loading.set(false);
+      if (epoch === this.loadEpoch) this.loading.set(false);
     }
   }
 
   protected choose(direction: RouteDirection): void {
-    if (direction.status !== 'ACTIVE' || this.assigning()) return;
+    if (!this.visible || this.loading() || direction.status !== 'ACTIVE' || this.assigning()) return;
     this.notice.set(null);
     this.alertInputs.set(this.options().map((o) => ({ type: 'radio', label: o.label, value: o.value, checked: false })));
     this.picking.set(direction);
@@ -99,13 +134,16 @@ export class TransitDetailPage {
   protected async assign(value: string | undefined): Promise<void> {
     const direction = this.picking();
     const option = this.options().find((o) => o.value === value);
-    if (!direction || !option || this.assigning()) return;
+    if (!this.visible || !direction || !option || this.assigning()) return;
+    const epoch = this.viewEpoch;
     this.assigning.set(true);
     try {
       await firstValueFrom(this.api.assignRoute(direction.id, option.target));
+      if (epoch !== this.viewEpoch) return;
       this.noticeIsError.set(false);
       this.notice.set(`${option.label} now uses ${direction.originName} → ${direction.destinationName}.`);
     } catch (error: unknown) {
+      if (epoch !== this.viewEpoch) return;
       this.noticeIsError.set(true);
       this.notice.set(
         apiErrorCode(error) === 'ROUTE_ASSIGNMENT_CONFLICT'

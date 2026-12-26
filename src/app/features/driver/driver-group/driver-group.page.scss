@@ -1,1 +1,6 @@
-h1 { margin:0; font-size:1.35rem; } p {margin:0;} .swatch { width:1rem;height:1rem;border-radius:50%;border:1px solid var(--vr-color-border); }
+h1 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.025em; }
+p { margin: 0; }
+header p { margin-top: 8px; }
+.swatch { width: 1.25rem; height: 1.25rem; border-radius: 50%; border: 1px solid var(--vr-color-border); }
+.members-list { border: 1px solid var(--vr-color-border); border-radius: var(--vr-radius-md); background: var(--vr-color-surface); overflow: hidden; }
+.members-list ion-item { --background: var(--vr-color-surface); }

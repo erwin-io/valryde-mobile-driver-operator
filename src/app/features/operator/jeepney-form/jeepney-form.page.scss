@@ -2,3 +2,7 @@
     ion-button { min-height: 44px; }
     .color-row { align-items: center; display: flex; gap: var(--vr-space-3); padding: var(--vr-space-2) 0; }
     .color-row input { block-size: 2.75rem; border: 1px solid var(--vr-color-border); border-radius: var(--vr-radius-sm); inline-size: 4rem; padding: 0; }
+
+.readonly-field { padding: 12px; border-radius: 10px; background: var(--vr-color-surface-subtle); }
+.readonly-field h2 { margin: 4px 0; font-size: 18px; font-weight: 700; }
+.readonly-field p { margin: 0; color: var(--vr-color-text-muted); font-size: 13px; }

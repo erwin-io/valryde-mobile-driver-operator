@@ -1,5 +1,5 @@
 
-    <ion-header>
+    <ion-header class="ion-no-border">
       <ion-toolbar>
         <ion-buttons slot="start"><ion-back-button defaultHref="/operator/transits" /></ion-buttons>
         <ion-title>{{ route()?.routeCode ?? 'Route' }}</ion-title>
@@ -12,27 +12,29 @@
         } @else if (error()) {
           <app-state-panel panelId="transit-error" icon="map-outline" title="Route unavailable" [message]="error()!" />
         } @else if (route(); as r) {
-          <h1>{{ r.publicName }}</h1>
-          @if (r.description) { <p class="supporting-text">{{ r.description }}</p> }
+          <div class="fleet-intro route-detail-intro"><span class="route-badge" [style.background]="badgeColor(r.routeColorHex)" [style.color]="badgeForeground(r.routeColorHex)">{{ r.routeCode }}</span><h1>{{ routeTitle(r) }}</h1></div>
+          @if (r.description) { <p class="supporting-text route-description">{{ r.description }}</p> }
           @if (notice()) {
             <ion-note [color]="noticeIsError() ? 'danger' : 'success'" role="status">{{ notice() }}</ion-note>
           }
-          <h2 class="section-heading">Directions</h2>
-          <ion-list inset="true">
+          <aside class="vr-notice" [class.vr-notice--warning]="options().length === 0" [class.vr-notice--info]="options().length > 0">
+            <ion-icon [name]="options().length === 0 ? 'warning-outline' : 'information-circle-outline'" aria-hidden="true" />
+            <div><strong>{{ options().length === 0 ? 'No eligible assignment targets' : 'Assignment eligibility' }}</strong>
+            <p>Only approved, active jeepneys or active fleet groups can receive an assignment.</p></div>
+          </aside>
+          <h2 class="section-heading">Directions ({{ r.directions.length }})</h2>
+          <ion-list class="fleet-list" lines="none">
             @for (d of r.directions; track d.id) {
               <ion-item>
                 <ion-label class="ion-text-wrap">
                   <h2>{{ d.originName }} → {{ d.destinationName }}</h2>
                   <p>{{ d.directionLabel }} · corridor {{ d.corridorM }} m</p>
                 </ion-label>
-                <ion-button slot="end" fill="outline" size="small" [disabled]="assigning() || options().length === 0" (click)="choose(d)">Assign</ion-button>
+                <ion-button slot="end" fill="outline" size="small" [disabled]="assigning() || d.status !== 'ACTIVE' || options().length === 0" (click)="choose(d)">Assign</ion-button>
               </ion-item>
             }
           </ion-list>
-          @if (options().length === 0) {
-            <p class="supporting-text">No approved, active jeepney or active group is available.</p>
-          }
-          <p class="supporting-text">Only approved, active jeepneys or active fleet groups can receive an assignment.</p>
+
         }
         <ion-alert
           [isOpen]="picking() !== null"

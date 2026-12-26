@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { IonBackButton } from '@ionic/angular/ion-back-button';
 import { IonButton } from '@ionic/angular/ion-button';
@@ -21,6 +22,7 @@ import { SessionService } from "../../../core/session.service";
   standalone: true,
   imports: [
     ReactiveFormsModule,
+    RouterLink,
     IonBackButton,
     IonButton,
     IonButtons,

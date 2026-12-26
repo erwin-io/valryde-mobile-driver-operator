@@ -1,12 +1,12 @@
 
-    <ion-header>
+    <ion-header class="ion-no-border">
       <ion-toolbar>
         <ion-buttons slot="start"><ion-back-button defaultHref="/operator/fleet" /></ion-buttons>
         <ion-title>Drivers</ion-title>
         <ion-buttons slot="end"><ion-button (click)="openAssociation()">Link driver</ion-button></ion-buttons>
       </ion-toolbar>
-      <ion-toolbar>
-        <ion-searchbar
+      <ion-toolbar class="search-toolbar">
+        <ion-searchbar mode="ios"
           class="search"
           aria-label="Search drivers"
           placeholder="Search name or email"
@@ -27,7 +27,7 @@
         } @else if (drivers().length === 0) {
           <app-state-panel panelId="drivers-empty" icon="people-outline" title="No drivers found" [message]="query ? 'No Driver matches your search.' : 'No driver is linked to your fleet yet.'" />
         } @else {
-          <ion-list inset="true">
+          <ion-list class="fleet-list" lines="none">
             @for (driver of drivers(); track driver.driverId) {
               <ion-item>
                 <ion-label class="ion-text-wrap">
@@ -48,7 +48,7 @@
           }
         }
       </main>
-      <ion-modal [isOpen]="associationOpen()" [canDismiss]="canDismissAssociation" (didDismiss)="associationOpen.set(false)">
+      <ion-modal #taskModal class="task-modal" [isOpen]="associationOpen()" [canDismiss]="canDismissAssociation" (didPresent)="taskPresented($event)" (didDismiss)="associationOpen.set(false)">
         <ng-template>
           <ion-header><ion-toolbar>
             <ion-title>Link a driver</ion-title>
@@ -58,7 +58,7 @@
             <main class="page-stack narrow">
               <p class="supporting-text">Ask the driver to register and verify their email first. Link their verified email to your fleet; this does not create an account or send an invitation.</p>
               <form class="form-card" (submit)="$event.preventDefault(); associate()">
-                <ion-input fill="outline" type="email" inputmode="email" autocomplete="email" label="Verified driver email" labelPlacement="stacked"
+                <ion-input fill="outline" type="email" inputmode="email" autocomplete="email" label="Verified driver email" labelPlacement="floating" mode="md"
                   maxlength="320" [formControl]="associationEmail" errorText="Enter a valid email address." />
                 @if (associationError()) { <ion-note role="alert" color="danger">{{ associationError() }}</ion-note> }
                 <ion-button type="submit" expand="block" [disabled]="associating()">

@@ -1,17 +1,18 @@
-
-    <ion-header><ion-toolbar><ion-title>Choose workspace</ion-title></ion-toolbar></ion-header>
-    <ion-content class="page-content">
-      <main class="role-shell">
-        <h1>Continue as</h1>
-        <p>Select one of the roles authorized by your account.</p>
-        @for (role of session.availableRoles(); track role) {
-          <ion-button expand="block" size="large" fill="outline" (click)="choose(role)">
-            <ion-icon slot="start" [name]="role === 'DRIVER' ? 'bus-outline' : 'people-outline'" />
-            {{ role === 'DRIVER' ? 'Driver' : 'Operator' }}
-          </ion-button>
-        } @empty {
-          <p role="status">No Driver or Operator workspace is available for this account.</p>
-          <ion-button expand="block" (click)="leave()">Back to sign in</ion-button>
-        }
-      </main>
-    </ion-content>
+<ion-header
+  ><ion-toolbar><ion-title>Choose workspace</ion-title></ion-toolbar></ion-header
+>
+<ion-content class="page-content">
+  <main class="account-layout">
+    <h1>Continue as</h1>
+    <p>Select one of the roles authorized by your account.</p>
+    @for (role of session.availableRoles(); track role) {
+      <ion-button class="action" expand="block" fill="outline" (click)="choose(role)">
+        <ion-icon slot="start" [name]="role === 'DRIVER' ? 'bus-outline' : 'people-outline'" />
+        {{ role === "DRIVER" ? "Driver" : "Operator" }}
+      </ion-button>
+    } @empty {
+      <p role="status">No Driver or Operator workspace is available for this account.</p>
+      <ion-button class="action" expand="block" (click)="leave()">Back to sign in</ion-button>
+    }
+  </main>
+</ion-content>

@@ -6,6 +6,8 @@ import { IonContent } from '@ionic/angular/ion-content';
 import { IonHeader } from '@ionic/angular/ion-header';
 import { IonItem } from '@ionic/angular/ion-item';
 import { IonLabel } from '@ionic/angular/ion-label';
+import { IonListHeader } from '@ionic/angular/ion-list-header';
+import { IonNote } from '@ionic/angular/ion-note';
 import { IonList } from '@ionic/angular/ion-list';
 import { IonTitle } from '@ionic/angular/ion-title';
 import { IonToolbar } from '@ionic/angular/ion-toolbar';
@@ -20,9 +22,9 @@ const roleLabel = (role: MobileRole | null) => (role === 'OPERATOR' ? 'Operator'
 @Component({
   selector: 'app-account-page',
   standalone: true,
-  imports: [RouterLink, IonAlert, IonButton, IonContent, IonHeader, IonItem, IonLabel, IonList, IonTitle, IonToolbar],
+  imports: [RouterLink, IonAlert, IonButton, IonContent, IonHeader, IonItem, IonLabel, IonList, IonListHeader, IonNote, IonTitle, IonToolbar],
   templateUrl: './account.page.html',
-  styleUrl: "./account.page.scss",
+  styleUrl: "../../../shared/styles/auth-form.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AccountPage {

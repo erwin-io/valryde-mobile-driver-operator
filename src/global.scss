@@ -5,6 +5,7 @@
 @use '@ionic/angular/css/display.css';
 @use '@ionic/angular/css/padding.css';
 @use '@ionic/angular/css/flex-utils.css';
+@use '@ionic/angular/css/palettes/dark.system.css';
 @use './theme/variables';
 @use 'maplibre-gl/dist/maplibre-gl.css';
 
@@ -42,7 +43,7 @@ body {
   line-height: 1.45;
 }
 
-/* Single-column form card used by the account-recovery screens. */
+/* Shared single-column task form, consistent with Commuter. */
 .form-card {
   background: var(--vr-color-surface);
   border: 1px solid var(--vr-color-border);
@@ -81,4 +82,98 @@ body {
   .page-stack {
     padding: var(--vr-space-6);
   }
+}
+
+/* Shared native outline, action and search styles mirror Commuter. Ionic
+ * continues to own the focus, notch, validation and accessibility behavior. */
+:is(ion-input, ion-textarea, ion-select)[fill="outline"] {
+  --border-width: 2px !important;
+  --border-radius: 10px !important;
+  --highlight-height: 2px;
+  --highlight-color-focused: var(--ion-color-primary);
+  --highlight-color-valid: var(--ion-color-primary);
+  --highlight-color-invalid: var(--ion-color-danger);
+}
+
+ion-button {
+  --border-radius: var(--vr-action-radius);
+  min-height: 44px;
+  --box-shadow: none;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+ion-button:has(ion-icon[slot="icon-only"]) {
+  min-width: 44px;
+}
+
+ion-searchbar {
+  --border-radius: var(--vr-action-radius);
+  --background: var(--vr-color-surface);
+  --box-shadow: none;
+}
+
+/* Blocking task dialogs overlay all navigation; compact alerts and live-map
+ * sheets retain their native sizes and breakpoints. */
+ion-modal.task-modal {
+  --width: 100%;
+  --height: 100%;
+  --max-width: 100%;
+  --max-height: 100%;
+  --border-radius: 0;
+  --box-shadow: none;
+}
+
+/* Non-blocking callouts are distinct from transient toasts and confirmation
+ * alerts. Titles/text convey the purpose as well as the icon and color. */
+.vr-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--notice-border);
+  border-inline-start-width: 3px;
+  border-radius: var(--vr-radius-md);
+  background: var(--notice-background);
+  color: var(--notice-text);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+
+  > ion-icon {
+    font-size: 20px;
+    flex: 0 0 20px;
+    margin-top: 1px;
+  }
+
+  > :not(ion-icon) {
+    min-width: 0;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  strong {
+    display: block;
+    margin-bottom: 3px;
+  }
+}
+
+.vr-notice--info {
+  --notice-border: var(--vr-color-info-border);
+  --notice-background: var(--vr-color-info-soft);
+  --notice-text: var(--vr-color-info-text);
+}
+
+.vr-notice--warning {
+  --notice-border: var(--vr-color-warning);
+  --notice-background: var(--vr-color-warning-soft);
+  --notice-text: var(--vr-color-warning-text);
+}
+
+.vr-notice--danger {
+  --notice-border: var(--vr-color-danger);
+  --notice-background: var(--vr-color-danger-soft);
+  --notice-text: var(--vr-color-danger-text);
 }

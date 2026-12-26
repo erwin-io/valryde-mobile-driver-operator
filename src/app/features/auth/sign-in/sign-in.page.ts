@@ -7,16 +7,17 @@ import { IonHeader } from '@ionic/angular/ion-header';
 import { IonIcon } from '@ionic/angular/ion-icon';
 import { IonInput } from '@ionic/angular/ion-input';
 import { IonInputPasswordToggle } from '@ionic/angular/ion-input-password-toggle';
-import { IonSegment } from '@ionic/angular/ion-segment';
-import { IonSegmentButton } from '@ionic/angular/ion-segment-button';
+import { IonRadioGroup } from '@ionic/angular/ion-radio-group';
+import { IonRadio } from '@ionic/angular/ion-radio';
 import { IonNote } from '@ionic/angular/ion-note';
 import { IonSpinner } from '@ionic/angular/ion-spinner';
 import { IonTitle } from '@ionic/angular/ion-title';
 import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { addIcons } from 'ionicons';
-import { busOutline, shieldCheckmarkOutline } from 'ionicons/icons';
+import { shieldCheckmarkOutline } from 'ionicons/icons';
 
 import { GOOGLE_SIGN_IN, googleSignInError } from "../../../core/google-sign-in";
+import { createAuthPageAttempt } from "../auth-page-attempt";
 import { GoogleSignInButton } from "../google-sign-in-button/google-sign-in-button";
 import type { MobileRole } from "../../../core/auth.models";
 import { environment } from "../../../../environments/environment";
@@ -41,8 +42,8 @@ const noticeFrom = (state: unknown) => {
     IonIcon,
     IonInput,
     IonInputPasswordToggle,
-    IonSegment,
-    IonSegmentButton,
+    IonRadioGroup,
+    IonRadio,
     GoogleSignInButton,
         IonNote,
     IonSpinner,
@@ -50,7 +51,7 @@ const noticeFrom = (state: unknown) => {
     IonToolbar,
   ],
   templateUrl: './sign-in.page.html',
-  styleUrl: "./sign-in.page.scss",
+  styleUrl: "../../../shared/styles/auth-form.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SignInPage {
@@ -74,8 +75,20 @@ export class SignInPage {
     }),
   });
 
+  private readonly attempts = createAuthPageAttempt(() => {
+    this.resetBusy();
+    this.form.controls.password.reset();
+  });
+
   constructor() {
-    addIcons({ busOutline, shieldCheckmarkOutline });
+    addIcons({ shieldCheckmarkOutline });
+  }
+
+  ionViewWillLeave(): void { this.attempts.cancel(); }
+
+  private resetBusy(): void {
+    this.googleBusy.set(false);
+    this.submitting.set(false);
   }
 
   protected async submit(): Promise<void> {
@@ -83,21 +96,25 @@ export class SignInPage {
       this.form.markAllAsTouched();
       return;
     }
+    const attempt = this.attempts.begin(this.session);
+    if (!attempt) return;
     this.submitting.set(true);
     this.apiError.set(null);
     this.needsVerification.set(false);
     try {
       const request = this.form.getRawValue();
-      await this.session.login({email:request.email.trim(),password:request.password});
+      await this.session.login({ email: request.email.trim(), password: request.password }, attempt.isCurrent);
+      if (!attempt.isCurrent()) return;
       this.form.reset();
+      this.attempts.finish(attempt);
+      this.resetBusy();
       await this.enterWorkspace();
     } catch (error: unknown) {
-      // The attempt was overtaken by a sign-out; nothing to report.
-      if (error instanceof SessionSupersededError) return;
+      if (!attempt.isCurrent() || error instanceof SessionSupersededError) return;
       this.needsVerification.set(apiErrorCode(error) === 'EMAIL_NOT_VERIFIED');
       this.apiError.set(this.describeError(error));
     } finally {
-      this.submitting.set(false);
+      if (this.attempts.finish(attempt)) this.resetBusy();
     }
   }
 
@@ -108,23 +125,41 @@ export class SignInPage {
   protected async continueWithGoogle(): Promise<void> {
     const role = this.googleRole();
     if (!role || this.submitting() || !this.google.available) return;
-    this.submitting.set(true); this.googleBusy.set(true); this.apiError.set(null); this.needsVerification.set(false);
+    const attempt = this.attempts.begin(this.session);
+    if (!attempt) return;
+    this.submitting.set(true);
+    this.googleBusy.set(true);
+    this.apiError.set(null);
+    this.needsVerification.set(false);
     try {
-      if (await this.session.signInWithGoogle(role, () => this.google.requestIdToken())) {
-        this.form.reset(); await this.enterWorkspace();
+      if (await this.session.signInWithGoogle(role, () => this.google.requestIdToken(), attempt.isCurrent) && attempt.isCurrent()) {
+        this.form.reset();
+        this.attempts.finish(attempt);
+        this.resetBusy();
+        await this.enterWorkspace();
       }
     } catch (error: unknown) {
-      this.apiError.set(error instanceof NoMobileRoleError ? this.describeError(error) : googleSignInError(error));
-    } finally { this.googleBusy.set(false); this.submitting.set(false); }
+      if (attempt.isCurrent())
+        this.apiError.set(error instanceof NoMobileRoleError ? this.describeError(error) : googleSignInError(error));
+    } finally {
+      if (this.attempts.finish(attempt)) this.resetBusy();
+    }
   }
 
   protected async resume(): Promise<void> {
+    if (this.submitting()) return;
+    const attempt = this.attempts.begin();
+    if (!attempt) return;
     this.submitting.set(true);
     try {
       await this.session.restore();
-      if (this.session.status() === 'authenticated') await this.enterWorkspace();
+      if (attempt.isCurrent() && this.session.status() === 'authenticated') {
+        this.attempts.finish(attempt);
+        this.resetBusy();
+        await this.enterWorkspace();
+      }
     } finally {
-      this.submitting.set(false);
+      if (this.attempts.finish(attempt)) this.resetBusy();
     }
   }
 

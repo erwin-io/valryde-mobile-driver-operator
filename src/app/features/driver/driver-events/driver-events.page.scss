@@ -1,1 +1,8 @@
-h1 {font-size:1.35rem;margin:0;} ion-card{margin:0;}
+h1 { font-size: 24px; margin: 0; font-weight: 700; letter-spacing: -0.025em; }
+header p { margin: 8px 0 0; }
+.compliance-card { margin: 0; border: 1px solid var(--vr-color-border); border-radius: var(--vr-radius-md); box-shadow: none; --background: var(--vr-color-surface); }
+.compliance-card ion-card-content { display: grid; gap: 12px; }
+.status-label { color: var(--vr-color-text-muted); font-size: 14px; }
+.compliance-heading h2 { margin: 4px 0; color: var(--vr-color-text); font-size: 24px; font-weight: 700; }
+.compliance-heading h2.success { color: var(--vr-color-success); }
+.compliance-heading h2.danger { color: var(--vr-color-danger); }

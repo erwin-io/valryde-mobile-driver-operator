@@ -1,1 +1,189 @@
-.auth-fields { display:grid; gap:var(--vr-space-3); min-width:0; } .form-card { min-width:0; } ion-note { display:block; overflow-wrap:anywhere; }
+/* Native Ionic form surfaces; rhythm shared across authentication and account screens.
+ * Reference: https://ionicframework.com/docs/api/input
+ * Layout inspiration: https://dribbble.com/shots/27058909-Smart-Transit-Mobile-App-Login-Signup-Screen-UI
+ * https://dribbble.com/shots/26953811-Ride-Sharing-App-Login-Signup-Page-UI-Design
+ */
+ion-content {
+  --background: var(--vr-color-surface);
+}
+ion-toolbar {
+  --background: var(--vr-color-surface);
+  --border-color: var(--vr-color-border);
+  --border-width: 0 0 1px;
+  --color: var(--vr-color-text);
+}
+ion-header::after {
+  display: none;
+}
+.account-layout {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 480px;
+  margin-inline: auto;
+  padding: 24px 20px calc(24px + var(--ion-safe-area-bottom, 0px));
+  color: var(--vr-color-text);
+}
+.account-intro {
+  margin-bottom: 24px;
+}
+.account-intro h1 {
+  margin: 0 0 8px;
+  font-size: clamp(26px, 7vw, 32px);
+  line-height: 1.14;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+.account-intro p,
+.fine-print {
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--vr-color-text-muted);
+}
+.account-form {
+  display: grid;
+  gap: 16px;
+}
+.account-form ion-input {
+  --background: var(--vr-color-surface);
+  min-width: 0;
+}
+.action {
+  margin: 0;
+  min-height: 48px;
+  font-size: 15px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.action ion-spinner {
+  width: 18px;
+  height: 18px;
+  margin-inline-end: 9px;
+}
+.account-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+.fine-print {
+  margin-top: 16px;
+  font-size: 13px;
+}
+.profile-list {
+  border-radius: 16px;
+  border: 1px solid var(--vr-color-border);
+  margin: 16px 0;
+}
+.profile-list ion-item {
+  --background: var(--vr-color-surface);
+}
+.profile-list h2 {
+  font-weight: 600;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* The account flow uses calm native form surfaces and one prominent action per screen. */
+.account-eyebrow {
+  display: block;
+  margin: 0 0 8px;
+  color: var(--vr-color-primary);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.12em;
+}
+.link-action {
+  justify-self: end;
+  margin: -8px 0 0;
+  min-height: 44px;
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600;
+}
+.account-result {
+  overflow-wrap: anywhere;
+}
+.result-detail,
+.result-help {
+  text-align: center;
+  margin: 0 0 8px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--vr-color-text-muted);
+}
+.result-detail {
+  color: var(--vr-color-text);
+  font-weight: 600;
+}
+.profile-heading {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 4px 0 24px;
+  min-width: 0;
+}
+.profile-heading div:last-child {
+  min-width: 0;
+}
+.profile-heading h1 {
+  font-size: 26px;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.profile-avatar {
+  display: grid;
+  place-items: center;
+  height: 56px;
+  width: 56px;
+  flex: 0 0 56px;
+  border-radius: 20px;
+  background: var(--vr-color-primary);
+  color: var(--ion-color-primary-contrast);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+/* Native radio controls for one role, not navigation tabs.
+ * https://ionicframework.com/docs/api/radio
+ * https://design-system.service.gov.uk/components/radios/
+ */
+.role-options {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+.role-options legend {
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+.role-options ion-radio-group {
+  display: grid;
+  gap: 8px;
+}
+.role-options ion-radio {
+  display: flex;
+  padding: 4px 12px;
+  border: 1px solid var(--vr-color-border);
+  border-radius: 10px;
+  min-height: 48px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.role-options ion-radio::part(label) { white-space: normal; margin-inline-start: 12px; }
+.role-label { display: grid; gap: 2px; }
+.role-label strong { font-size: 15px; font-weight: 600; }
+.role-label small { font-size: 13px; color: var(--vr-color-text-muted); }
+.role-options ion-radio[aria-checked="true"] { border-color: var(--ion-color-primary); }
+.auth-fields { display: grid; gap: 16px; min-width: 0; }
+.supporting-text { color: var(--vr-color-text-muted); font-size: 16px; line-height: 1.5; margin: 0 0 16px; overflow-wrap: anywhere; }
+.account-layout > h1 { margin: 0 0 8px; font-size: clamp(26px, 7vw, 32px); line-height:1.15; font-weight:700; letter-spacing:-0.035em; }
+.account-layout > .action { margin-top: 12px; }
+.account-form .link-action { justify-self: end; }
+.security-note { display:flex; gap:8px; align-items:center; color:var(--vr-color-text-muted); font-size:13px; margin-top:16px; }
+.preview-tools { border-top:1px solid var(--vr-color-border); color:var(--vr-color-text-muted); margin-top:24px; padding-top:16px; font-size:13px; }

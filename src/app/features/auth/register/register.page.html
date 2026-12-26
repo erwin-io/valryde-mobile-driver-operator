@@ -1,35 +1,143 @@
-
-    <ion-header>
-      <ion-toolbar>
-        <ion-buttons slot="start"><ion-back-button defaultHref="/auth/sign-in" /></ion-buttons>
-        <ion-title>Create account</ion-title>
-      </ion-toolbar>
-    </ion-header>
-    <ion-content class="page-content">
-      <main class="register-shell">
-        <header>
-          <h1>Create your account</h1>
-          <p>Choose Driver to operate a jeepney, or Operator to manage your fleet. Vehicle approval and GPS activation happen separately.</p>
-        </header>
-        <form [formGroup]="form" [attr.aria-busy]="submitting()" (ngSubmit)="submit()" novalidate>
-          <ion-segment formControlName="role" aria-label="Account role">
-            <ion-segment-button value="DRIVER">Driver</ion-segment-button>
-            <ion-segment-button value="OPERATOR">Operator</ion-segment-button>
-          </ion-segment>
-            <ion-input fill="outline" mode="md" [readonly]="submitting()" label="Display name" labelPlacement="stacked" autocomplete="name" formControlName="displayName" errorText="Enter a name of 1–120 characters." />
-            <ion-input fill="outline" mode="md" [readonly]="submitting()" label="Email address" labelPlacement="stacked" type="email" autocomplete="email" autocapitalize="off" [spellcheck]="false" inputmode="email" formControlName="email" errorText="Enter a valid email address." />
-            <ion-input fill="outline" mode="md" [readonly]="submitting()" label="Password" labelPlacement="stacked" type="password" autocomplete="new-password" [clearOnEdit]="false" formControlName="password" helperText="Use 8–128 characters." errorText="Use 8–128 characters."><ion-input-password-toggle slot="end" /></ion-input>
-          <ion-input fill="outline" mode="md" [readonly]="submitting()" label="Confirm password" labelPlacement="stacked" type="password" autocomplete="new-password" [clearOnEdit]="false" formControlName="confirm"><ion-input-password-toggle slot="end" /></ion-input>
-          @if (form.hasError('mismatch') && form.controls.confirm.touched) { <ion-note color="danger" role="alert">Passwords do not match.</ion-note> }
-          @if (message()) { <ion-note [color]="success() ? 'success' : 'danger'" role="status">{{ message() }}</ion-note> }
-          @if (success()) {
-            <ion-button type="button" fill="outline" expand="block" routerLink="/auth/verify-email" [state]="{ email: form.controls.email.value }">
-              Didn't get the email?
-            </ion-button>
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start"><ion-back-button defaultHref="/auth/sign-in" /></ion-buttons>
+    <ion-title>Create account</ion-title>
+  </ion-toolbar>
+</ion-header>
+<ion-content class="page-content">
+  <main class="account-layout">
+    @if (success()) {
+      <section class="account-result">
+        <div class="account-intro">
+          <h1>Check your email</h1>
+          <p>{{ message() }}</p>
+        </div>
+        <p class="result-detail">{{ form.controls.email.value }}</p>
+        <p class="result-help">If it is not visible, check your spam or junk folder.</p>
+        <div class="account-actions">
+          <ion-button class="action" expand="block" routerLink="/auth/sign-in">Sign in</ion-button>
+          <ion-button
+            class="action"
+            fill="outline"
+            expand="block"
+            routerLink="/auth/verify-email"
+            [state]="{ email: form.controls.email.value }"
+            >Didn't get the email?</ion-button
+          >
+        </div>
+      </section>
+    } @else {
+      <header class="account-intro">
+        <span class="account-eyebrow">VALRYDE DRIVER &amp; OPERATOR</span>
+        <h1>Create your account</h1>
+        <p>Manage your routes, vehicles or fleet. Vehicle approval and GPS activation happen separately.</p>
+      </header>
+      <form
+        class="account-form"
+        [formGroup]="form"
+        [attr.aria-busy]="submitting()"
+        (ngSubmit)="submit()"
+        novalidate
+      >
+        <fieldset class="role-options">
+          <legend>Account type</legend>
+          <ion-radio-group formControlName="role" aria-label="Account type">
+            <ion-radio value="DRIVER" labelPlacement="end" justify="start" [disabled]="submitting()"
+              ><span class="role-label"
+                ><strong>Driver</strong><small>I operate a jeepney</small></span
+              ></ion-radio
+            >
+            <ion-radio value="OPERATOR" labelPlacement="end" justify="start" [disabled]="submitting()"
+              ><span class="role-label"
+                ><strong>Operator</strong><small>I manage a fleet</small></span
+              ></ion-radio
+            >
+          </ion-radio-group>
+        </fieldset>
+        <ion-input
+          fill="outline"
+          mode="md"
+          [readonly]="submitting()"
+          label="Name"
+          labelPlacement="floating"
+          autocomplete="name"
+          formControlName="displayName"
+          [class.ion-touched]="form.controls.displayName.touched"
+          [class.ion-untouched]="!form.controls.displayName.touched"
+          errorText="Enter a name of 1–120 characters."
+        />
+        <ion-input
+          fill="outline"
+          mode="md"
+          [readonly]="submitting()"
+          label="Email address"
+          labelPlacement="floating"
+          type="email"
+          autocomplete="email"
+          autocapitalize="off"
+          [spellcheck]="false"
+          inputmode="email"
+          formControlName="email"
+          [class.ion-touched]="form.controls.email.touched"
+          [class.ion-untouched]="!form.controls.email.touched"
+          errorText="Enter a valid email address."
+        />
+        <ion-input
+          fill="outline"
+          mode="md"
+          [readonly]="submitting()"
+          label="Password"
+          labelPlacement="floating"
+          type="password"
+          autocomplete="new-password"
+          [clearOnEdit]="false"
+          formControlName="password"
+          [class.ion-touched]="form.controls.password.touched"
+          [class.ion-untouched]="!form.controls.password.touched"
+          helperText="Use 8–128 characters."
+          errorText="Use 8–128 characters."
+          ><ion-input-password-toggle slot="end"
+        /></ion-input>
+        <ion-input
+          fill="outline"
+          mode="md"
+          [readonly]="submitting()"
+          label="Confirm password"
+          labelPlacement="floating"
+          type="password"
+          autocomplete="new-password"
+          [clearOnEdit]="false"
+          formControlName="confirm"
+          [class.ion-touched]="form.controls.confirm.touched"
+          [class.ion-untouched]="!form.controls.confirm.touched"
+          ><ion-input-password-toggle slot="end"
+        /></ion-input>
+        @if (form.hasError("mismatch") && form.controls.confirm.touched) {
+          <ion-note class="vr-notice vr-notice--danger" color="danger" role="alert"
+            >Passwords do not match.</ion-note
+          >
+        }
+        @if (message()) {
+          <ion-note class="vr-notice vr-notice--danger" color="danger" role="alert">{{ message() }}</ion-note>
+        }
+        <ion-button class="action" type="submit" expand="block" [disabled]="submitting()">
+          @if (submitting() && !googleBusy()) {
+            <ion-spinner name="crescent" aria-hidden="true" /> Creating account…
+          } @else {
+            Create account
           }
-          <ion-button type="submit" expand="block" size="large" [disabled]="submitting() || success()">@if (submitting() && !googleBusy()) { <ion-spinner name="crescent" aria-hidden="true"/> Creating account... } @else { Create account }</ion-button>
-          @if (google.available && !success()) { <app-google-sign-in-button [disabled]="submitting()" [loading]="googleBusy()" (selected)="continueWithGoogle()" /> }
-          <ion-button type="button" fill="clear" expand="block" routerLink="/auth/sign-in">Back to sign in</ion-button>
-        </form>
-      </main>
-    </ion-content>
+        </ion-button>
+        @if (google.available) {
+          <app-google-sign-in-button
+            [disabled]="submitting()"
+            [loading]="googleBusy()"
+            (selected)="continueWithGoogle()"
+          />
+        }
+        <ion-button class="action" type="button" fill="clear" expand="block" [disabled]="submitting()" routerLink="/auth/sign-in"
+          >Back to sign in</ion-button
+        >
+      </form>
+    }
+  </main>
+</ion-content>

@@ -1,24 +1,25 @@
 
-    <ion-header>
+    <ion-header class="ion-no-border">
       <ion-toolbar><ion-title>Official routes</ion-title></ion-toolbar>
-      <ion-toolbar>
-        <ion-searchbar class="search" aria-label="Search routes" placeholder="Search route code or name" [debounce]="300" (ionInput)="search($any($event).detail.value ?? '')" />
+      <ion-toolbar class="search-toolbar">
+        <ion-searchbar mode="ios" class="search" aria-label="Search routes" placeholder="Search route code or name" [debounce]="300" (ionInput)="search($any($event).detail.value ?? '')" />
       </ion-toolbar>
     </ion-header>
     <ion-content class="page-content">
       <main class="page-stack">
-        <p class="supporting-text">Routes are published by VALRYDE Admin. Open a route to assign one of its directions to your jeepney or group.</p>
+        <header class="fleet-intro"><h1>Transit network</h1><p class="supporting-text">Explore official routes and assign directions to eligible vehicles or groups.</p></header>
         @if (error()) {
           <app-state-panel panelId="transits-error" icon="cloud-offline-outline" title="Routes unavailable" [message]="error()!" actionLabel="Try again" (action)="load(1)" />
         } @else if (!loading() && routes().length === 0) {
           <app-state-panel panelId="transits-empty" icon="map-outline" title="No official routes" [message]="query ? 'No route matches your search.' : 'No routes have been published yet.'" />
         } @else {
-          <ion-list inset="true">
+          <ion-list class="fleet-list" lines="none">
             @for (route of routes(); track route.id) {
               <ion-item [routerLink]="['/operator/transits', route.id]" detail="true">
-                <span slot="start" class="swatch" [style.background]="route.routeColorHex" aria-hidden="true"></span>
+                <span slot="start" class="route-badge" [style.background]="badgeColor(route.routeColorHex)" [style.color]="badgeForeground(route.routeColorHex)">{{ route.routeCode }}</span>
                 <ion-label class="ion-text-wrap">
-                  <h2>{{ route.routeCode }} · {{ route.publicName }}</h2>
+                  <h2>{{ routeTitle(route) }}</h2>
+                  @if (routeEndpoints(route) && routeEndpoints(route) !== routeTitle(route)) { <p>{{ routeEndpoints(route) }}</p> }
                   <p>{{ route.directions.length }} {{ route.directions.length === 1 ? 'direction' : 'directions' }}</p>
                 </ion-label>
               </ion-item>

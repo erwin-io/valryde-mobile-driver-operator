@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { dismissLateTaskPresentation, dismissTaskModal } from '../../../shared/task-overlay';
+import { ChangeDetectionStrategy, Component, type OnDestroy, ElementRef, viewChild, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { IonBackButton } from '@ionic/angular/ion-back-button';
 import { IonButton } from '@ionic/angular/ion-button';
@@ -47,14 +48,17 @@ import { StatusPillComponent } from "../../../shared/status-pill/status-pill.com
     StatusPillComponent,
   ],
   templateUrl: './drivers.page.html',
-  styleUrl: "./drivers.page.scss",
+  styleUrl: "../../../shared/styles/fleet-list.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class DriversPage {
+export class DriversPage implements OnDestroy {
+  private readonly taskModal = viewChild<IonModal, ElementRef<HTMLIonModalElement>>('taskModal', { read: ElementRef });
   private readonly api = inject(FleetApiService);
   private readonly jeepneys = signal<Jeepney[]>([]);
   private loadEpoch = 0;
   private entered = false;
+  private visible = true;
+  private viewEpoch = 0;
   protected query = '';
   protected readonly drivers = signal<DriverDirectoryEntry[]>([]);
   protected readonly pagination = signal<Pagination | null>(null);
@@ -65,15 +69,34 @@ export class DriversPage {
   protected readonly associationError = signal<string | null>(null);
   protected readonly associationNotice = signal<string | null>(null);
   protected readonly associationEmail = new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email, Validators.maxLength(320)] });
-  protected readonly canDismissAssociation = async () => !this.associating();
+  protected readonly canDismissAssociation = async () => !this.visible || !this.associating();
 
   constructor() {
     void this.load(true);
   }
 
   ionViewWillEnter(): void {
+    this.visible = true;
     if (this.entered) void this.load(true);
     this.entered = true;
+  }
+
+  ionViewWillLeave(): void {
+    const modal = this.associationOpen() ? this.taskModal()?.nativeElement : undefined;
+    this.visible = false;
+    ++this.viewEpoch;
+    ++this.loadEpoch;
+    this.associationOpen.set(false);
+    dismissTaskModal(modal);
+    this.associationEmail.reset();
+    this.associationError.set(null);
+    this.associationNotice.set(null);
+  }
+
+  ngOnDestroy(): void { this.ionViewWillLeave(); }
+
+  protected taskPresented(event: Event): void {
+    dismissLateTaskPresentation(event, this.visible && this.associationOpen());
   }
 
   protected search(value: string): void {
@@ -103,6 +126,7 @@ export class DriversPage {
   }
 
   protected openAssociation(): void {
+    if (!this.visible || this.associating()) return;
     this.associationEmail.reset();
     this.associationError.set(null);
     this.associationNotice.set(null);
@@ -110,23 +134,26 @@ export class DriversPage {
   }
 
   protected async associate(): Promise<void> {
-    if (this.associating()) return;
+    if (!this.visible || this.associating()) return;
     this.associationEmail.setValue(this.associationEmail.value.trim());
     if (this.associationEmail.invalid) {
       this.associationEmail.markAsTouched();
       return;
     }
+    const epoch = this.viewEpoch;
     this.associating.set(true);
     this.associationError.set(null);
     try {
       const linked = await firstValueFrom(this.api.associateDriver(this.associationEmail.value));
       this.associating.set(false);
-      this.associationOpen.set(false);
-      this.associationNotice.set(`${linked.displayName} is linked to your fleet.`);
-      this.query = '';
-      await this.load(true);
+      if (epoch === this.viewEpoch) {
+        this.associationOpen.set(false);
+        this.associationNotice.set(`${linked.displayName} is linked to your fleet.`);
+        this.query = '';
+      }
+      if (this.visible) await this.load(true);
     } catch (error: unknown) {
-      this.associationError.set(apiErrorCode(error) === 'DRIVER_NOT_READY'
+      if (epoch === this.viewEpoch) this.associationError.set(apiErrorCode(error) === 'DRIVER_NOT_READY'
         ? 'The driver needs to register and verify this email before you can link their account.'
         : apiErrorMessage(error, 'The driver could not be linked.'));
     } finally {

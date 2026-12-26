@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { dismissLateTaskPresentation, dismissTaskModal } from '../../../shared/task-overlay';
+import { routeOptionLabel } from '../route-presentation';
+import { ChangeDetectionStrategy, Component, type OnDestroy, ElementRef, viewChild, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { IonAlert } from '@ionic/angular/ion-alert';
@@ -32,11 +34,18 @@ import { StatusPillComponent } from "../../../shared/status-pill/status-pill.com
   standalone: true,
   imports: [ReactiveFormsModule, IonAlert, IonButton, IonButtons, IonInput, IonModal, IonNote, IonSelect, IonSelectOption, IonTextarea, RouterLink, IonContent, IonHeader, IonItem, IonLabel, IonList, IonSpinner, IonTitle, IonToolbar, StatePanelComponent, StatusPillComponent],
   templateUrl: './requests.page.html',
+  styleUrl: '../../../shared/styles/fleet-list.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class RequestsPage {
+export class RequestsPage implements OnDestroy {
+  protected readonly routeOptionLabel = routeOptionLabel;
+  private readonly taskModal = viewChild<IonModal, ElementRef<HTMLIonModalElement>>('taskModal', { read: ElementRef });
   private readonly api = inject(FleetApiService);
   private entered = false;
+  private visible = true;
+  private viewEpoch = 0;
+  private loadEpoch = 0;
+  private officialEpoch = 0;
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly applications = signal<VehicleApplication[]>([]);
@@ -50,6 +59,7 @@ export class RequestsPage {
   protected readonly routePages = signal(1);
   protected readonly editorOpen = signal(false);
   protected readonly saving = signal(false);
+  protected readonly canDismissEditor = async () => !this.visible || !this.saving();
   protected readonly submitError = signal<string|null>(null);
   protected readonly withdrawing = signal<RouteChangeRequest|null>(null);
   protected readonly withdrawButtons = [{text:'Cancel',role:'cancel'}, {text:'Withdraw',role:'destructive',handler:()=>void this.withdraw()}];
@@ -75,8 +85,32 @@ export class RequestsPage {
   }
 
   ionViewWillEnter(): void {
+    this.visible = true;
     if (this.entered) { void this.load(); void this.loadRouteChanges(); }
     this.entered = true;
+  }
+
+  ionViewWillLeave(): void {
+    const modal = this.editorOpen() ? this.taskModal()?.nativeElement : undefined;
+    this.visible = false;
+    ++this.viewEpoch;
+    ++this.loadEpoch;
+    ++this.routeEpoch;
+    ++this.officialEpoch;
+    this.editorOpen.set(false);
+    dismissTaskModal(modal);
+    this.withdrawing.set(null);
+    this.form.reset();
+    this.submitError.set(null);
+    this.officialLoading.set(false);
+    this.officialRoutes.set([]);
+    this.officialError.set(null);
+  }
+
+  ngOnDestroy(): void { this.ionViewWillLeave(); }
+
+  protected taskPresented(event: Event): void {
+    dismissLateTaskPresentation(event, this.visible && this.editorOpen());
   }
 
   protected async loadRouteChanges(page = 1): Promise<void> {
@@ -96,7 +130,7 @@ export class RequestsPage {
     } finally { if(epoch === this.routeEpoch) this.routeLoading.set(false); }
   }
   protected openEditor(): void {
-    if (this.routeError() || this.routeLoading()) return;
+    if (!this.visible || this.saving() || this.routeError() || this.routeLoading()) return;
     this.form.reset();
     this.submitError.set(null);
     this.editorOpen.set(true);
@@ -110,39 +144,44 @@ export class RequestsPage {
     return this.officialRoutes().find(r => r.id === this.form.controls.targetRouteId.value)?.directions ?? [];
   }
   private async loadOfficialRoutes(): Promise<void> {
-    if (this.officialLoading()) return;
+    if (!this.visible || this.officialLoading()) return;
+    const epoch = ++this.officialEpoch;
     this.officialLoading.set(true); this.officialError.set(null);
     try {
       const records = new Map<string,TransitRoute>();
       for (let page=1;page<=100;page++) {
         const result = await firstValueFrom(this.api.listRoutes({page,pageSize:100}));
+        if (epoch !== this.officialEpoch) return;
         for (const record of result.routes) records.set(record.id, record);
         if (page>=result.pagination.totalPages) {this.officialRoutes.set([...records.values()]); return;}
       }
       throw new Error('Official route list exceeded limit');
-    } catch {this.officialError.set('Official routes could not be loaded.'); this.officialRoutes.set([]);}
-    finally {this.officialLoading.set(false);}
+    } catch { if (epoch === this.officialEpoch) { this.officialError.set('Official routes could not be loaded.'); this.officialRoutes.set([]); } }
+    finally { if (epoch === this.officialEpoch) this.officialLoading.set(false); }
   }
   protected async submitRouteChange(): Promise<void> {
-    if (!this.editorOpen() || this.saving() || this.routeError()) return;
+    if (!this.visible || !this.editorOpen() || this.saving() || this.routeError()) return;
     this.form.markAllAsTouched();
     const {requestType,targetRouteId,targetDirectionId,title,description}=this.form.getRawValue();
     if (this.form.invalid || title.trim().length<3 || description.trim().length<10) {this.submitError.set('Complete the request title and description.');return;}
     if (requestType==='CHANGE_ROUTE' && (!this.officialRoutes().some(r=>r.id===targetRouteId) || (targetDirectionId && !this.targetDirections().some(d=>d.id===targetDirectionId)))) {this.submitError.set('Select a valid official route and optional direction.');return;}
+    const epoch = this.viewEpoch;
     this.saving.set(true);this.submitError.set(null);
     try {
       await firstValueFrom(this.api.createRouteChange({requestType,title:title.trim(),description:description.trim(),...(requestType==='CHANGE_ROUTE' ? {targetRouteId,...(targetDirectionId ? {targetDirectionId}: {})}: {})}));
-      this.saving.set(false);this.editorOpen.set(false);this.form.reset();
-      await this.loadRouteChanges();
-    } catch(error:unknown){this.submitError.set(apiErrorMessage(error,'The route request could not be submitted.'));}
+      this.saving.set(false);
+      if (epoch === this.viewEpoch) { this.editorOpen.set(false); this.form.reset(); }
+      if (this.visible) await this.loadRouteChanges();
+    } catch(error:unknown){if (epoch === this.viewEpoch) this.submitError.set(apiErrorMessage(error,'The route request could not be submitted.'));}
     finally{this.saving.set(false);}
   }
   protected async withdraw(): Promise<void> {
     const record=this.withdrawing();
-    if (!record || record.status!=='PENDING' || this.saving()) return;
+    if (!this.visible || !record || record.status!=='PENDING' || this.saving()) return;
+    const epoch = this.viewEpoch;
     this.saving.set(true);this.submitError.set(null);
-    try {await firstValueFrom(this.api.withdrawRouteChange(record.id));await this.loadRouteChanges();}
-    catch(error:unknown){this.submitError.set(apiErrorMessage(error,'The request could not be withdrawn.'));}
+    try {await firstValueFrom(this.api.withdrawRouteChange(record.id));if (this.visible) await this.loadRouteChanges();}
+    catch(error:unknown){if (epoch === this.viewEpoch) this.submitError.set(apiErrorMessage(error,'The request could not be withdrawn.'));}
     finally{this.saving.set(false);}
   }
 
@@ -151,6 +190,7 @@ export class RequestsPage {
   }
 
   protected async load(): Promise<void> {
+    const epoch = ++this.loadEpoch;
     this.loading.set(true);
     this.error.set(null);
     try {
@@ -159,13 +199,14 @@ export class RequestsPage {
         firstValueFrom(this.api.listGpsRequests()),
         firstValueFrom(this.api.listJeepneys()),
       ]);
+      if (epoch !== this.loadEpoch) return;
       this.applications.set(applications);
       this.gpsRequests.set(gpsRequests);
       this.jeepneys.set(jeepneys);
     } catch (error: unknown) {
-      this.error.set(apiErrorMessage(error, 'Your requests could not be loaded.'));
+      if (epoch === this.loadEpoch) this.error.set(apiErrorMessage(error, 'Your requests could not be loaded.'));
     } finally {
-      this.loading.set(false);
+      if (epoch === this.loadEpoch) this.loading.set(false);
     }
   }
 }

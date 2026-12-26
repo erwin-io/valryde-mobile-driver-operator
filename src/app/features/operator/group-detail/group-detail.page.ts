@@ -1,8 +1,9 @@
+import { dismissLateTaskPresentation, dismissTaskModal } from '../../../shared/task-overlay';
 import { HttpClient } from '@angular/common/http';
 import { TokenStoreService } from "../../../core/token-store.service";
 import { environment } from "../../../../environments/environment";
 import { scopedTracking, type TrackingView } from "../../../core/scoped-mobile-tracking";
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, type OnDestroy, ElementRef, viewChild, computed, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { IonAlert } from '@ionic/angular/ion-alert';
 import { IonModal } from '@ionic/angular/ion-modal';
@@ -52,12 +53,14 @@ import { StatusPillComponent } from "../../../shared/status-pill/status-pill.com
     StatusPillComponent,
   ],
   templateUrl: './group-detail.page.html',
-  styleUrl: "./group-detail.page.scss",
+  styleUrls: ["./group-detail.page.scss", "../../../shared/styles/record-detail.scss"],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class GroupDetailPage {
+export class GroupDetailPage implements OnDestroy {
+  private readonly taskModal = viewChild<IonModal, ElementRef<HTMLIonModalElement>>('taskModal', { read: ElementRef });
   private readonly api = inject(FleetApiService);
   private entered = false;
+  private viewEpoch = 0;
   private loadEpoch = 0;
   private membersEpoch = 0;
   protected readonly groupId = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
@@ -95,7 +98,7 @@ export class GroupDetailPage {
     const q = this.memberQuery().trim().toLowerCase();
     return this.availableJeepneys().filter(j => !q || j.plateNo.toLowerCase().includes(q));
   });
-  protected readonly canDismissPicker = async () => this.addingId() === null;
+  protected readonly canDismissPicker = async () => !this.trackingVisible() || this.addingId() === null;
   protected readonly removal = signal<GroupMember | null>(null);
   protected readonly removalMessage = computed(() => {
     const member = this.removal();
@@ -127,7 +130,25 @@ export class GroupDetailPage {
     void this.load();
   }
 
-  ionViewWillLeave(): void { this.trackingVisible.set(false); }
+  ionViewWillLeave(): void {
+    const modal = this.picker() !== null ? this.taskModal()?.nativeElement : undefined;
+    this.trackingVisible.set(false);
+    ++this.viewEpoch;
+    ++this.loadEpoch;
+    ++this.membersEpoch;
+    this.picker.set(null);
+    dismissTaskModal(modal);
+    this.removal.set(null);
+    this.memberQuery.set('');
+    this.memberActionError.set(null);
+    this.memberMessage.set(null);
+  }
+
+  ngOnDestroy(): void { this.ionViewWillLeave(); }
+
+  protected taskPresented(event: Event): void {
+    dismissLateTaskPresentation(event, this.trackingVisible() && this.picker() !== null);
+  }
 
   ionViewWillEnter(): void {
     this.trackingVisible.set(true);
@@ -175,50 +196,54 @@ export class GroupDetailPage {
   }
 
   protected async addDriver(driver: DriverDirectoryEntry): Promise<void> {
-    if (this.addingId() || this.membersLoading() || this.membersError() || !this.availableDrivers().some(d => d.driverId === driver.driverId)) return;
+    if (!this.trackingVisible() || this.addingId() || this.membersLoading() || this.membersError() || !this.availableDrivers().some(d => d.driverId === driver.driverId)) return;
+    const epoch = this.viewEpoch;
     this.addingId.set(driver.driverId);
     this.memberActionError.set(null);
     this.memberMessage.set(null);
     try {
       await firstValueFrom(this.api.addDriverToGroup(this.groupId, driver.driverId));
-      this.memberMessage.set(`${driver.displayName} was added. Group memberships were refreshed.`);
-      await this.loadMemberOptions();
+      if (epoch === this.viewEpoch) this.memberMessage.set(`${driver.displayName} was added. Group memberships were refreshed.`);
+      if (this.trackingVisible()) await this.loadMemberOptions();
     } catch (error: unknown) {
-      this.memberActionError.set(apiErrorMessage(error, 'The Driver could not be added to this group.'));
+      if (epoch === this.viewEpoch) this.memberActionError.set(apiErrorMessage(error, 'The Driver could not be added to this group.'));
     } finally {
       this.addingId.set(null);
     }
   }
 
   protected async addJeepney(jeepney: Jeepney): Promise<void> {
-    if (this.addingId() || this.membersLoading() || this.membersError() || !this.availableJeepneys().some(j => j.id === jeepney.id)) return;
+    if (!this.trackingVisible() || this.addingId() || this.membersLoading() || this.membersError() || !this.availableJeepneys().some(j => j.id === jeepney.id)) return;
+    const epoch = this.viewEpoch;
     this.addingId.set(jeepney.id);
     this.memberActionError.set(null);
     this.memberMessage.set(null);
     try {
       await firstValueFrom(this.api.addJeepneyToGroup(this.groupId, jeepney.id));
-      this.memberMessage.set(`${jeepney.plateNo} was added to this group.`);
-      await this.loadMemberOptions();
+      if (epoch === this.viewEpoch) this.memberMessage.set(`${jeepney.plateNo} was added to this group.`);
+      if (this.trackingVisible()) await this.loadMemberOptions();
     } catch (error: unknown) {
-      this.memberActionError.set(apiErrorMessage(error, 'The jeepney could not be added to this group.'));
+      if (epoch === this.viewEpoch) this.memberActionError.set(apiErrorMessage(error, 'The jeepney could not be added to this group.'));
     } finally {
       this.addingId.set(null);
     }
   }
   protected openPicker(kind: 'DRIVER' | 'JEEPNEY'): void {
+    if (!this.trackingVisible() || this.addingId()) return;
     this.memberQuery.set('');
     this.memberActionError.set(null);
     this.memberMessage.set(null);
     this.picker.set(kind);
   }
 
-  protected requestRemoval(member: GroupMember): void { this.removal.set(member); }
+  protected requestRemoval(member: GroupMember): void { if (this.trackingVisible() && !this.addingId()) this.removal.set(member); }
 
   protected async removeMember(member: GroupMember): Promise<void> {
-    if (this.addingId() || this.membersLoading() || this.membersError()) return;
+    if (!this.trackingVisible() || this.addingId() || this.membersLoading() || this.membersError()) return;
     const id = member.memberType === 'DRIVER' ? member.driverId : member.jeepneyId;
     if (!this.members().some(m => m.memberType === member.memberType &&
       (m.memberType === 'DRIVER' ? m.driverId : m.jeepneyId) === id)) return;
+    const epoch = this.viewEpoch;
     this.addingId.set(id);
     this.memberActionError.set(null);
     this.memberMessage.set(null);
@@ -226,10 +251,10 @@ export class GroupDetailPage {
       await firstValueFrom(member.memberType === 'DRIVER'
         ? this.api.removeDriverFromGroup(this.groupId, id)
         : this.api.removeJeepneyFromGroup(this.groupId, id));
-      this.memberMessage.set(`${member.memberType === 'DRIVER' ? member.displayName : member.plateNo} was removed from this group.`);
-      await this.loadMemberOptions();
+      if (epoch === this.viewEpoch) this.memberMessage.set(`${member.memberType === 'DRIVER' ? member.displayName : member.plateNo} was removed from this group.`);
+      if (this.trackingVisible()) await this.loadMemberOptions();
     } catch (error: unknown) {
-      this.memberActionError.set(apiErrorMessage(error, 'The member could not be removed.'));
+      if (epoch === this.viewEpoch) this.memberActionError.set(apiErrorMessage(error, 'The member could not be removed.'));
     } finally {
       this.addingId.set(null);
     }

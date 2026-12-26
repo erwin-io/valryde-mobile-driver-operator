@@ -42,7 +42,7 @@ import { StatusPillComponent } from "../../../shared/status-pill/status-pill.com
     StatusPillComponent,
   ],
   templateUrl: './jeepneys.page.html',
-  styleUrl: "./jeepneys.page.scss",
+  styleUrls: ["./jeepneys.page.scss", "../../../shared/styles/fleet-list.scss"],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class JeepneysPage {

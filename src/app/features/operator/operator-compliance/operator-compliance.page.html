@@ -18,16 +18,15 @@
           <p role="status"><ion-spinner name="crescent" /> Checking your fleet…</p>
         } @else if (live.status() === 'forbidden' || live.status() === 'unavailable') {
           <app-state-panel panelId="compliance-unavailable" icon="cloud-offline-outline" title="Compliance unavailable" message="The current operator snapshot could not be loaded. This does not mean your fleet is on route." actionLabel="Try again" (action)="live.refresh()" />
-        } @else if (live.view()) {
-          @if (live.status() === 'expired') {
-            <p class="attention" role="status">Snapshot expired. Refresh to review current deviations.</p>
-          }
+        } @else if (live.status() === 'expired') {
+          <div class="vr-notice vr-notice--warning" role="status"><div><strong>Snapshot expired</strong><p>Refresh to review current deviations. No live counts are available.</p></div></div>
+        } @else if (live.status() === 'available' && live.summary(); as summary) {
           <div class="status-grid" aria-label="Route compliance counters">
-            <article><strong>{{live.summary()?.offRoute ?? '—'}}</strong><span>Off route</span></article>
-            <article><strong>{{live.summary()?.onRoute ?? '—'}}</strong><span>On route</span></article>
-            <article><strong>{{live.summary()?.complianceUnknown ?? '—'}}</strong><span>Unknown</span></article>
+            <article><strong>{{summary.offRoute}}</strong><span>Off route</span></article>
+            <article><strong>{{summary.onRoute}}</strong><span>On route</span></article>
+            <article><strong>{{summary.complianceUnknown}}</strong><span>Unknown</span></article>
           </div>
-          <ion-segment aria-label="Filter compliance" [value]="filter()" (ionChange)="changeFilter($event.detail.value)">
+          <ion-segment mode="ios" aria-label="Filter compliance" [value]="filter()" (ionChange)="changeFilter($event.detail.value)">
             <ion-segment-button value="OFF_ROUTE"><ion-label>Off route</ion-label></ion-segment-button>
             <ion-segment-button value="ON_ROUTE"><ion-label>On route</ion-label></ion-segment-button>
             <ion-segment-button value="UNKNOWN"><ion-label>Unknown</ion-label></ion-segment-button>

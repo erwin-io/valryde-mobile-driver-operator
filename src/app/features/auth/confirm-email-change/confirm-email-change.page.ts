@@ -19,6 +19,7 @@ type ConfirmState = 'confirming' | 'confirmed' | 'failed' | 'missing';
   selector: 'app-confirm-email-change-page',
   standalone: true,
   imports: [RouterLink, IonButton, IonContent, IonHeader, IonNote, IonSpinner, IonTitle, IonToolbar],
+  styleUrl: "../../../shared/styles/auth-form.scss",
   templateUrl: './confirm-email-change.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

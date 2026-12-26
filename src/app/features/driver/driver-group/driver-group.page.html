@@ -1,18 +1,18 @@
 
     <ion-header class="ion-no-border"><ion-toolbar><ion-title>My group</ion-title></ion-toolbar></ion-header>
     <ion-content class="page-content"><main class="page-stack">
-      <h1>Group tracking</h1>
+      <header><h1>Group tracking</h1><p class="supporting-text">See authorized members and their latest GPS positions.</p></header>
       @if (loading() || live.groupsLoading()) { <p role="status"><ion-spinner name="crescent"/> Loading group…</p> }
-      @if (failed() || live.groupError()) { <p role="status">Group tracking is unavailable or access has changed.</p><ion-button (click)="load()">Try again</ion-button> }
-      @else if (!loading() && !live.groupsLoading() && !live.groups().length) { <p>No verified active group membership is available.</p> }
+      @if (failed() || live.groupError()) { <div class="vr-notice vr-notice--danger" role="status"><div><strong>Group tracking unavailable</strong><p>Check your connection or confirm your access with your operator.</p></div></div><ion-button fill="outline" (click)="load()">Try again</ion-button> }
+      @else if (!loading() && !live.groupsLoading() && !live.groups().length) { <div class="vr-notice vr-notice--info"><div><strong>No fleet group yet</strong><p>Your operator must add you to an active group before you can view its members.</p></div></div> }
       @if (live.groups().length) {
-        <ion-item><ion-select label="Fleet group" [value]="live.groupId()" (ionChange)="live.chooseGroup($event.detail.value)">
+        <ion-select fill="outline" mode="md" labelPlacement="floating" label="Fleet group" [value]="live.groupId()" (ionChange)="live.chooseGroup($event.detail.value)">
           @for (g of live.groups(); track g.id) { <ion-select-option [value]="g.id">{{ g.name }}</ion-select-option> }
-        </ion-select></ion-item>
+        </ion-select>
         <p>{{ live.groupPoints().length }} vehicles with fresh GPS positions</p>
-        <app-static-route-map [coordinates]="[]" routeColor="#147D75" originName="Fleet group" destinationName="Live vehicles" [vehicles]="mapVehicles()"/>
-        @if (live.group()?.status !== 'available') { <p role="status">Live location unavailable. Membership details remain below.</p> }
-        <ion-list>
+        <app-static-route-map [coordinates]="[]" routeColor="#0054E9" originName="Fleet group" destinationName="Live vehicles" [vehicles]="mapVehicles()"/>
+        @if (live.group()?.status !== 'available') { <div class="vr-notice vr-notice--warning" role="status"><div><strong>Live location unavailable</strong><p>Membership details remain available below.</p></div></div> }
+        <ion-list class="members-list"><ion-item lines="none"><ion-label><h2>Group members</h2></ion-label></ion-item>
           @for (m of live.members(); track m.memberType === 'JEEPNEY' ? m.jeepneyId : m.driverId) {
             @if (m.memberType === 'DRIVER') { <ion-item><ion-label>{{m.displayName}}<p>Driver • {{m.status}}</p></ion-label></ion-item> }
             @else { <ion-item><span slot="start" class="swatch" [style.background]="m.colorHex"></span><ion-label>{{m.plateNo}}<p>{{m.status}} • {{fresh(m.jeepneyId) ? 'Fresh GPS' : 'No fresh GPS'}}</p></ion-label></ion-item> }

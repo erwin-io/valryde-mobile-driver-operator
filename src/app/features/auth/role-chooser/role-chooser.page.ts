@@ -18,7 +18,7 @@ import { SessionService } from "../../../core/session.service";
   standalone: true,
   imports: [IonButton, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar],
   templateUrl: './role-chooser.page.html',
-  styleUrl: "./role-chooser.page.scss",
+  styleUrl: "../../../shared/styles/auth-form.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RoleChooserPage {

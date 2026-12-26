@@ -1,3 +1,4 @@
+import { badgeColor, badgeForeground, routeTitle, routeEndpoints } from '../route-presentation';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IonButton } from '@ionic/angular/ion-button';
@@ -24,10 +25,14 @@ const PAGE_SIZE = 20;
   standalone: true,
   imports: [RouterLink, IonButton, IonContent, IonHeader, IonSearchbar, IonItem, IonLabel, IonList, IonSpinner, IonTitle, IonToolbar, StatePanelComponent],
   templateUrl: './transits.page.html',
-  styleUrl: "./transits.page.scss",
+  styleUrl: "../../../shared/styles/fleet-list.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TransitsPage {
+  protected readonly badgeColor = badgeColor;
+  protected readonly badgeForeground = badgeForeground;
+  protected readonly routeTitle = routeTitle;
+  protected readonly routeEndpoints = routeEndpoints;
   private readonly api = inject(FleetApiService);
   private loadEpoch = 0;
   private entered = false;

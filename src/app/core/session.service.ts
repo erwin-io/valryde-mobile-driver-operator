@@ -57,13 +57,23 @@ export class SessionService {
   readonly resumable = this.resumableState.asReadonly();
   readonly availableRoles = computed(() => (this.userState()?.roles ?? []).filter(isMobileRole));
 
-  async login(request: LoginRequest): Promise<AuthTokens> {
+  private interactiveAttempt?: () => boolean;
+
+  async login(request: LoginRequest, isCurrent?: () => boolean): Promise<AuthTokens> {
+    if (isCurrent && !isCurrent()) throw new SessionSupersededError();
     const epoch = this.begin();
+    this.interactiveAttempt = isCurrent;
     this.statusState.set('authenticating');
     try {
       const tokens = await firstValueFrom(this.api.login(request));
-      if (epoch !== this.epoch) throw new SessionSupersededError();
-      if (!tokens.user.roles.some(isMobileRole)) throw new NoMobileRoleError();
+      if (epoch !== this.epoch || (isCurrent && !isCurrent())) {
+        await this.revoke(tokens.refreshToken);
+        throw new SessionSupersededError();
+      }
+      if (!tokens.user.roles.some(isMobileRole)) {
+        await this.revoke(tokens.refreshToken);
+        throw new NoMobileRoleError();
+      }
       this.expiredState.set(false);
       this.accept(tokens);
       return tokens;
@@ -76,23 +86,28 @@ export class SessionService {
 
   private googlePending = false;
 
-  async signInWithGoogle(role: MobileRole, requestIdToken: () => Promise<string | null>): Promise<boolean> {
-    if (this.googlePending || this.statusState() === 'authenticated' || this.statusState() === 'authenticating') return false;
+  async signInWithGoogle(role: MobileRole, requestIdToken: () => Promise<string | null>, isCurrent?: () => boolean): Promise<boolean> {
+    if ((isCurrent && !isCurrent()) || this.googlePending || this.statusState() === 'authenticated' || this.statusState() === 'authenticating') return false;
     this.googlePending = true;
     const epoch = this.begin();
+    this.interactiveAttempt = isCurrent;
     this.statusState.set('authenticating');
     try {
       const idToken = await requestIdToken();
-      if (epoch !== this.epoch) return false;
+      if (epoch !== this.epoch || (isCurrent && !isCurrent())) {
+        if (epoch === this.epoch) this.clear();
+        return false;
+      }
       if (idToken === null) {
         this.statusState.set('anonymous');
         return false;
       }
       const tokens = await firstValueFrom(this.api.googleLogin(idToken, role).pipe(timeout(RESTORE_TIMEOUT_MS)));
-      if (epoch !== this.epoch || !tokens.user.roles.some(isMobileRole)) {
+      if (epoch !== this.epoch || (isCurrent && !isCurrent()) || !tokens.user.roles.some(isMobileRole)) {
         // Do not persist a late or mobile-unauthorized session; revoke the issued token.
-        await firstValueFrom(this.api.logout(tokens.refreshToken).pipe(timeout(RESTORE_TIMEOUT_MS))).catch(() => undefined);
+        await this.revoke(tokens.refreshToken);
         if (epoch !== this.epoch) return false;
+        if (isCurrent && !isCurrent()) { this.clear(); return false; }
         throw new NoMobileRoleError();
       }
       this.expiredState.set(false);
@@ -101,10 +116,28 @@ export class SessionService {
     } catch (error: unknown) {
       if (epoch !== this.epoch) return false;
       this.clear();
+      if (isCurrent && !isCurrent()) return false;
       throw error;
     } finally {
       this.googlePending = false;
     }
+  }
+
+  /** Cancel exactly the form-owned attempt, never a session established by a newer form. */
+  cancelInteractiveAuthentication(isCurrent: () => boolean): void {
+    if (this.interactiveAttempt !== isCurrent) return;
+    const token = this.statusState() === 'authenticated' ? this.tokenStore.refreshToken() : null;
+    this.clear();
+    if (token) void this.revoke(token);
+  }
+
+  /** A completed form no longer owns the session; successful workspace navigation may proceed. */
+  finishInteractiveAuthentication(isCurrent: () => boolean): void {
+    if (this.interactiveAttempt === isCurrent) this.interactiveAttempt = undefined;
+  }
+
+  private async revoke(refreshToken: string): Promise<void> {
+    await firstValueFrom(this.api.logout(refreshToken).pipe(timeout(RESTORE_TIMEOUT_MS))).catch(() => undefined);
   }
 
   /** Check a snapshot before acting on asynchronously confirmed account changes. */
@@ -219,6 +252,7 @@ export class SessionService {
   /** Starts a new session generation and detaches any in-flight refresh from it. */
   private begin(): number {
     this.refreshing = null;
+    this.interactiveAttempt = undefined;
     return ++this.epoch;
   }
 

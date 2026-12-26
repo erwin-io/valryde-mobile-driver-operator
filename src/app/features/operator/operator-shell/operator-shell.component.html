@@ -1,6 +1,6 @@
 
     <ion-tabs>
-      <ion-tab-bar slot="bottom">
+      <ion-tab-bar slot="bottom" [style.display]="hideTabs() ? 'none' : null">
         <ion-tab-button tab="dashboard" href="/operator/dashboard"><ion-icon name="grid-outline" /><ion-label>Dashboard</ion-label></ion-tab-button>
         <ion-tab-button tab="fleet" href="/operator/fleet"><ion-icon name="bus-outline" /><ion-label>Fleet</ion-label></ion-tab-button>
         <ion-tab-button tab="transits" href="/operator/transits"><ion-icon name="map-outline" /><ion-label>Transits</ion-label></ion-tab-button>

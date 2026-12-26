@@ -1,13 +1,13 @@
 
-    <ion-header>
+    <ion-header class="ion-no-border">
       <ion-toolbar>
         <ion-buttons slot="start"><ion-back-button defaultHref="/operator/fleet" /></ion-buttons>
         <ion-title>Fleet groups</ion-title>
-        <ion-buttons slot="end"><ion-button routerLink="/operator/fleet/groups/new">Add</ion-button></ion-buttons>
+        <ion-buttons slot="end"><ion-button aria-label="Create group" routerLink="/operator/fleet/groups/new">Add</ion-button></ion-buttons>
       </ion-toolbar>
     </ion-header>
     <ion-content class="page-content">
-      <main class="page-stack">
+      <main class="page-stack"><header class="fleet-intro"><h1>Organize your fleet</h1><p class="supporting-text">Group drivers and jeepneys for easier management.</p></header>
         @switch (state()) {
           @case ('loading') {
             <ion-list inset="true" aria-busy="true" aria-label="Loading groups">
@@ -30,7 +30,7 @@
                 (action)="add()"
               />
             } @else {
-              <ion-list inset="true">
+              <ion-list class="fleet-list" lines="none">
                 @for (group of groups(); track group.id) {
                   <ion-item [routerLink]="['/operator/fleet/groups', group.id]" detail="true">
                     <ion-label>

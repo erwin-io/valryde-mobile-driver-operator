@@ -1,8 +1,0 @@
-
-    .register-shell { display: grid; gap: var(--vr-space-6); margin: 0 auto; max-width: 32rem; padding: var(--vr-space-6) var(--vr-space-4); }
-    h1 { font-size: 1.5rem; margin: 0 0 var(--vr-space-2); }
-    header p, .password-rule { color: var(--vr-color-text-muted); font-size: 0.875rem; line-height: 1.45; }
-    form { background: var(--vr-color-surface); border: 1px solid var(--vr-color-border); border-radius: var(--vr-radius-md); display: grid; gap: var(--vr-space-3); padding: var(--vr-space-4); }
-    ion-list, ion-item { --background: transparent; }
-    ion-item { --padding-start: 0; --inner-padding-end: 0; }
-    .password-rule { margin: 0; }

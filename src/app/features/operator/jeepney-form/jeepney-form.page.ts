@@ -6,11 +6,8 @@ import { IonButton } from '@ionic/angular/ion-button';
 import { IonButtons } from '@ionic/angular/ion-buttons';
 import { IonContent } from '@ionic/angular/ion-content';
 import { IonHeader } from '@ionic/angular/ion-header';
+import { IonTextarea } from '@ionic/angular/ion-textarea';
 import { IonInput } from '@ionic/angular/ion-input';
-import { IonItem } from '@ionic/angular/ion-item';
-import { IonLabel } from '@ionic/angular/ion-label';
-import { IonList } from '@ionic/angular/ion-list';
-import { IonNote } from '@ionic/angular/ion-note';
 import { IonSpinner } from '@ionic/angular/ion-spinner';
 import { IonTitle } from '@ionic/angular/ion-title';
 import { IonToolbar } from '@ionic/angular/ion-toolbar';
@@ -34,17 +31,14 @@ const HEX = /^#[0-9A-Fa-f]{6}$/;
     IonContent,
     IonHeader,
     IonInput,
-    IonItem,
-    IonLabel,
-    IonList,
-    IonNote,
+    IonTextarea,
     IonSpinner,
       IonTitle,
     IonToolbar,
     StatePanelComponent,
   ],
   templateUrl: './jeepney-form.page.html',
-  styleUrl: "./jeepney-form.page.scss",
+  styleUrls: ["./jeepney-form.page.scss", "../../../shared/styles/fleet-form.scss"],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class JeepneyFormPage {

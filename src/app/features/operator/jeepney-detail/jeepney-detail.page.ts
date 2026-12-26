@@ -1,3 +1,6 @@
+import { IonIcon } from '@ionic/angular/ion-icon';
+import { addIcons } from 'ionicons';
+import { informationCircleOutline, warningOutline } from 'ionicons/icons';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -16,6 +19,7 @@ import { IonLabel } from '@ionic/angular/ion-label';
 import { IonList } from '@ionic/angular/ion-list';
 import { IonNote } from '@ionic/angular/ion-note';
 import { IonSpinner } from '@ionic/angular/ion-spinner';
+import { IonTextarea } from '@ionic/angular/ion-textarea';
 import { IonInput } from '@ionic/angular/ion-input';
 import { IonTitle } from '@ionic/angular/ion-title';
 import { IonToolbar } from '@ionic/angular/ion-toolbar';
@@ -45,19 +49,21 @@ type RouteState = { kind: 'loading' } | { kind: 'none' } | { kind: 'conflict' } 
     IonButtons,
     IonContent,
     IonHeader,
+    IonIcon,
     IonItem,
     IonLabel,
     IonList,
     IonNote,
     IonSpinner,
     IonInput,
+    IonTextarea,
     IonTitle,
     IonToolbar,
     StatePanelComponent,
     StatusPillComponent,
   ],
   templateUrl: './jeepney-detail.page.html',
-  styleUrl: "./jeepney-detail.page.scss",
+  styleUrls: ["./jeepney-detail.page.scss", "../../../shared/styles/record-detail.scss"],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class JeepneyDetailPage {
@@ -107,6 +113,7 @@ export class JeepneyDetailPage {
   protected readonly currentDriver = computed(() => this.drivers().find(({ activeJeepneyId }) => activeJeepneyId === this.jeepneyId) ?? null);
 
   constructor() {
+    addIcons({ informationCircleOutline, warningOutline });
     void this.load();
   }
 

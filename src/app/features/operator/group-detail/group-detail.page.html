@@ -1,8 +1,8 @@
 
-    <ion-header>
+    <ion-header class="ion-no-border">
       <ion-toolbar>
         <ion-buttons slot="start"><ion-back-button defaultHref="/operator/fleet/groups" /></ion-buttons>
-        <ion-title>{{ group()?.name ?? 'Group' }}</ion-title>
+        <ion-title>Group details</ion-title>
         @if (group()) {
           <ion-buttons slot="end"><ion-button [routerLink]="['/operator/fleet/groups', groupId, 'edit']">Edit</ion-button></ion-buttons>
         }
@@ -18,18 +18,12 @@
           <app-state-panel panelId="group-missing" icon="people-outline" title="Group not available" message="It does not exist or is not one of your groups." />
         } @else {
           @let g = group()!;
-          <ion-list inset="true">
-            <ion-item>
-              <ion-label><p>Group</p><h2>{{ g.name }}</h2></ion-label>
-              <app-status-pill slot="end" [tone]="tone(g.status)">{{ label(g.status) }}</app-status-pill>
-            </ion-item>
-            @if (g.description) {
-              <ion-item><ion-label class="ion-text-wrap"><p>Description</p><h2>{{ g.description }}</h2></ion-label></ion-item>
-            }
-          </ion-list>
+          <section class="record-summary" aria-label="Group summary"><div class="record-top"><div><p>Fleet group</p><h1>{{ g.name }}</h1></div><app-status-pill [tone]="tone(g.status)">{{ label(g.status) }}</app-status-pill></div>
+            @if (g.description) { <p class="record-description">{{ g.description }}</p> }
+          </section>
           @if (group()?.status === 'ACTIVE') { <ion-button expand="block" fill="outline" [routerLink]="['/operator/fleet/live']" [queryParams]="{groupId: groupId}">View group map</ion-button> }
           @if (tracking(); as live) { <p role="status">{{ live.status === 'available' ? live.vehicles.length + ' current group jeepneys' : 'Live tracking unavailable' }}</p> }
-          <section aria-labelledby="members-heading">
+          <section class="workflow-section" aria-labelledby="members-heading">
             <h2 id="members-heading" class="section-heading">Members</h2>
             <p class="supporting-text">Manage the drivers and vehicles assigned to this group. Removing a member does not delete their account or vehicle.</p>
             @if (membersLoading()) {
@@ -78,13 +72,13 @@
           </section>
         }
       </main>
-      <ion-modal [isOpen]="picker() !== null" [canDismiss]="canDismissPicker" (didDismiss)="picker.set(null)">
+      <ion-modal #taskModal class="task-modal" [isOpen]="picker() !== null" [canDismiss]="canDismissPicker" (didPresent)="taskPresented($event)" (didDismiss)="picker.set(null)">
         <ng-template>
           <ion-header><ion-toolbar>
             <ion-title>{{ picker() === 'DRIVER' ? 'Add drivers' : 'Add jeepneys' }}</ion-title>
             <ion-buttons slot="end"><ion-button [disabled]="addingId() !== null" (click)="picker.set(null)">Done</ion-button></ion-buttons>
           </ion-toolbar><ion-toolbar>
-            <ion-searchbar aria-label="Search available members" placeholder="Search available members" [value]="memberQuery()" (ionInput)="memberQuery.set($any($event).detail.value ?? '')" />
+            <ion-searchbar mode="ios" aria-label="Search available members" placeholder="Search available members" [value]="memberQuery()" (ionInput)="memberQuery.set($any($event).detail.value ?? '')" />
           </ion-toolbar></ion-header>
           <ion-content class="page-content">
             <main class="page-stack">

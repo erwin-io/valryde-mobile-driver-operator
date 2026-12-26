@@ -10,13 +10,14 @@ import { IonInput } from '@ionic/angular/ion-input';
 import { IonInputPasswordToggle } from '@ionic/angular/ion-input-password-toggle';
 import { IonSpinner } from '@ionic/angular/ion-spinner';
 import { IonNote } from '@ionic/angular/ion-note';
-import { IonSegment } from '@ionic/angular/ion-segment';
-import { IonSegmentButton } from '@ionic/angular/ion-segment-button';
+import { IonRadioGroup } from '@ionic/angular/ion-radio-group';
+import { IonRadio } from '@ionic/angular/ion-radio';
 import { IonTitle } from '@ionic/angular/ion-title';
 import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { firstValueFrom } from 'rxjs';
 
 import { GOOGLE_SIGN_IN, googleSignInError } from "../../../core/google-sign-in";
+import { createAuthPageAttempt } from "../auth-page-attempt";
 import { GoogleSignInButton } from "../google-sign-in-button/google-sign-in-button";
 import { SessionService, NoMobileRoleError } from "../../../core/session.service";
 import { homeFor } from "../../../core/role.guard";
@@ -41,13 +42,13 @@ import { AuthApiService } from "../../../core/auth-api.service";
     IonSpinner,
     GoogleSignInButton,
         IonNote,
-    IonSegment,
-    IonSegmentButton,
+    IonRadioGroup,
+    IonRadio,
     IonTitle,
     IonToolbar,
   ],
   templateUrl: './register.page.html',
-  styleUrl: "./register.page.scss",
+  styleUrl: "../../../shared/styles/auth-form.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RegisterPage {
@@ -67,18 +68,41 @@ export class RegisterPage {
     confirm: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
   }, { validators: (group: AbstractControl) => group.get('password')?.value === group.get('confirm')?.value ? null : { mismatch: true } });
 
+  private readonly attempts = createAuthPageAttempt(() => {
+    this.resetBusy();
+    this.form.controls.password.reset();
+    this.form.controls.confirm.reset();
+  });
+
+  ionViewWillLeave(): void { this.attempts.cancel(); }
+
+  private resetBusy(): void {
+    this.googleBusy.set(false);
+    this.submitting.set(false);
+  }
+
   protected async continueWithGoogle(): Promise<void> {
     if (!this.google.available || this.submitting() || this.success()) return;
-    this.submitting.set(true); this.googleBusy.set(true); this.message.set(null);
+    const session = this.injector.get(SessionService);
+    const attempt = this.attempts.begin(session);
+    if (!attempt) return;
+    this.submitting.set(true);
+    this.googleBusy.set(true);
+    this.message.set(null);
     try {
-      const session = this.injector.get(SessionService);
-      if (await session.signInWithGoogle(this.form.controls.role.value, () => this.google.requestIdToken())) {
+      if (await session.signInWithGoogle(this.form.controls.role.value, () => this.google.requestIdToken(), attempt.isCurrent) && attempt.isCurrent()) {
         this.form.reset();
-        await this.router.navigate([session.activeRole() ? homeFor(session.activeRole()!) : '/role'], {replaceUrl:true});
+        this.attempts.finish(attempt);
+        this.resetBusy();
+        const role = session.activeRole();
+        await this.router.navigate([role ? homeFor(role) : '/role'], { replaceUrl: true });
       }
     } catch (error: unknown) {
-      this.message.set(error instanceof NoMobileRoleError ? 'This account does not have Driver or Operator access.' : googleSignInError(error));
-    } finally { this.googleBusy.set(false); this.submitting.set(false); }
+      if (attempt.isCurrent())
+        this.message.set(error instanceof NoMobileRoleError ? 'This account does not have Driver or Operator access.' : googleSignInError(error));
+    } finally {
+      if (this.attempts.finish(attempt)) this.resetBusy();
+    }
   }
 
   protected async submit(): Promise<void> {
@@ -86,20 +110,25 @@ export class RegisterPage {
       this.form.markAllAsTouched();
       return;
     }
+    const attempt = this.attempts.begin();
+    if (!attempt) return;
     this.submitting.set(true);
     this.message.set(null);
     try {
-      const {role,displayName,email,password} = this.form.getRawValue();
-      const response = await firstValueFrom(this.api.register({role,displayName:displayName.trim(),email:email.trim(),password}));
-      this.form.controls.password.reset(); this.form.controls.confirm.reset();
+      const { role, displayName, email, password } = this.form.getRawValue();
+      const response = await firstValueFrom(this.api.register({ role, displayName: displayName.trim(), email: email.trim(), password }));
+      if (!attempt.isCurrent()) return;
+      this.form.controls.password.reset();
+      this.form.controls.confirm.reset();
       this.success.set(true);
       this.message.set(response.message);
       this.form.disable();
     } catch (error: unknown) {
+      if (!attempt.isCurrent()) return;
       this.success.set(false);
       this.message.set(apiErrorMessage(error, 'Registration failed. Check your details and try again.'));
     } finally {
-      this.submitting.set(false);
+      if (this.attempts.finish(attempt)) this.resetBusy();
     }
   }
 }

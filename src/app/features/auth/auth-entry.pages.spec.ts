@@ -1,8 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { signal, type Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { NavigationStart, provideRouter, Router } from '@angular/router';
+import { of, Subject, throwError } from 'rxjs';
 
 import { GOOGLE_SIGN_IN } from "../../core/google-sign-in";
 import { AuthApiService } from "../../core/auth-api.service";
@@ -18,9 +18,11 @@ const rejected = (status: number, code: string, message: string) =>
 describe('Authentication entry pages', () => {
   type Mock = ReturnType<typeof vi.fn>;
 
-  const render = <T,>(page: Type<T>, providers: object[]) => {
+  const render = <T,>(page: Type<T>, providers: object[], navigation?: Subject<NavigationStart>) => {
     TestBed.configureTestingModule({ imports: [page], providers: [provideRouter([]), ...providers] });
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const router = TestBed.inject(Router);
+    if (navigation) vi.spyOn(router, 'events', 'get').mockReturnValue(navigation.asObservable());
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
     const fixture = TestBed.createComponent(page);
     fixture.detectChanges();
     return { fixture, navigate, text: () => (fixture.nativeElement as HTMLElement).textContent ?? '' };
@@ -29,7 +31,7 @@ describe('Authentication entry pages', () => {
   describe('SignInPage', () => {
     let activeRole: ReturnType<typeof signal<MobileRole | null>>;
     let session: {
-      login: Mock; signInWithGoogle: Mock;
+      login: Mock; signInWithGoogle: Mock; cancelInteractiveAuthentication: Mock; finishInteractiveAuthentication: Mock;
       restore: Mock;
       status: ReturnType<typeof signal<'anonymous' | 'authenticated'>>;
       activeRole: ReturnType<typeof signal<MobileRole | null>>;
@@ -41,6 +43,7 @@ describe('Authentication entry pages', () => {
       activeRole = signal<MobileRole | null>('DRIVER');
       session = {
         login: vi.fn(async () => undefined), signInWithGoogle: vi.fn(async () => true),
+        cancelInteractiveAuthentication: vi.fn(), finishInteractiveAuthentication: vi.fn(),
         restore: vi.fn(async () => undefined),
         status: signal<'anonymous' | 'authenticated'>('authenticated'),
         activeRole,
@@ -68,7 +71,7 @@ describe('Authentication entry pages', () => {
       [null, '/role'],
     ])('routes the authenticated %s context to the correct workspace', async (role, destination) => {
       const { navigate } = await submit(role);
-      expect(session.login).toHaveBeenCalledWith({ email: 'mobile@example.test', password: 'valid-password-123' });
+      expect(session.login).toHaveBeenCalledWith({ email: 'mobile@example.test', password: 'valid-password-123' }, expect.any(Function));
       expect(navigate).toHaveBeenCalledWith([destination], { replaceUrl: true });
     });
 
@@ -78,6 +81,19 @@ describe('Authentication entry pages', () => {
     ])('renders the safe error state for status %s', async (status, code, message, expected) => {
       session.login.mockRejectedValue(rejected(status, code, message));
       expect((await submit()).text()).toContain(expected);
+    });
+
+    it('uses native floating labels and shows errors only after touch or submit', async () => {
+      const { fixture } = render(SignInPage, [{ provide: SessionService, useValue: session }]);
+      const fields = Array.from(fixture.nativeElement.querySelectorAll('ion-input')) as HTMLElement[];
+      expect(fields).toHaveLength(2);
+      expect(fields.every(field => field.getAttribute('labelplacement') === 'floating')).toBe(true);
+      expect(fields.every(field => !field.classList.contains('ion-touched'))).toBe(true);
+      const page = fixture.componentInstance as unknown as { submit(): Promise<void> };
+      await page.submit();
+      fixture.detectChanges();
+      expect(fields.every(field => field.classList.contains('ion-touched'))).toBe(true);
+      expect(session.login).not.toHaveBeenCalled();
     });
 
     it('hides native Google until configured',()=>{
@@ -93,7 +109,7 @@ describe('Authentication entry pages', () => {
       expect(session.signInWithGoogle).not.toHaveBeenCalled();
       page.chooseGoogleRole('OPERATOR'); activeRole.set(null);
       await page.continueWithGoogle();
-      expect(session.signInWithGoogle).toHaveBeenCalledWith('OPERATOR',expect.any(Function));
+      expect(session.signInWithGoogle).toHaveBeenCalledWith('OPERATOR',expect.any(Function),expect.any(Function));
       expect(navigate).toHaveBeenCalledWith(['/role'],{replaceUrl:true});
     });
     it('offers verification after EMAIL_NOT_VERIFIED', async () => {
@@ -119,7 +135,44 @@ describe('Authentication entry pages', () => {
       };
       page.form.setValue(credentials);
       await page.submit();
-      expect(session.login).toHaveBeenCalledWith(credentials);
+      expect(session.login).toHaveBeenCalledWith(credentials, expect.any(Function));
+    });
+
+    it('browser navigation during delayed sign-in invalidates its lease and never navigates', async () => {
+      let resolve!: () => void;
+      session.login.mockReturnValue(new Promise<void>(r => resolve = r));
+      const navigation = new Subject<NavigationStart>();
+      const { fixture, navigate } = render(SignInPage, [{ provide: SessionService, useValue: session }], navigation);
+      const page = fixture.componentInstance as unknown as { form: { setValue(value: object): void }; submit(): Promise<void> };
+      page.form.setValue({ email: 'driver', password: 'secret' });
+      const pending = page.submit();
+      const lease = session.login.mock.calls[0][1] as () => boolean;
+      expect(lease()).toBe(true);
+      navigation.next(new NavigationStart(1, '/auth/register', 'popstate'));
+      expect(lease()).toBe(false);
+      expect(session.cancelInteractiveAuthentication).toHaveBeenCalledWith(lease);
+      resolve();
+      await pending;
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it('abandoning a pending Google sign-in invalidates the lease and never navigates', async () => {
+      let resolve!: (success: boolean) => void;
+      session.signInWithGoogle.mockReturnValue(new Promise<boolean>(r => resolve = r));
+      const { fixture, navigate } = render(SignInPage, [
+        { provide: SessionService, useValue: session },
+        { provide: GOOGLE_SIGN_IN, useValue: { available: true, requestIdToken: vi.fn(async () => 'fixture-token') } },
+      ]);
+      const page = fixture.componentInstance as unknown as { chooseGoogleRole(role: MobileRole): void; continueWithGoogle(): Promise<void>; ionViewWillLeave(): void };
+      page.chooseGoogleRole('DRIVER');
+      const pending = page.continueWithGoogle();
+      const lease = session.signInWithGoogle.mock.calls[0][2] as () => boolean;
+      page.ionViewWillLeave();
+      expect(lease()).toBe(false);
+      expect(session.cancelInteractiveAuthentication).toHaveBeenCalledWith(lease);
+      resolve(true);
+      await pending;
+      expect(navigate).not.toHaveBeenCalled();
     });
 
     it('blocks an invalid form and serializes a valid sign-in', async () => {
@@ -163,6 +216,16 @@ describe('Authentication entry pages', () => {
       rendered.fixture.detectChanges();
       return rendered;
     };
+
+    it('defaults registration to Driver and presents Operator as a radio option, not a tab', () => {
+      const { fixture } = render(RegisterPage, [{ provide: AuthApiService, useValue: api }]);
+      const page = fixture.componentInstance as unknown as {form: {controls: {role: {value: MobileRole}}}};
+      expect(page.form.controls.role.value).toBe('DRIVER');
+      const group = fixture.nativeElement.querySelector('ion-radio-group');
+      expect(group).not.toBeNull();
+      expect(group.querySelectorAll('ion-radio')).toHaveLength(2);
+      expect(fixture.nativeElement.querySelector('ion-segment')).toBeNull();
+    });
 
     it('does not register mismatched password confirmation',async()=>{
       const {fixture}=render(RegisterPage,[{provide:AuthApiService,useValue:api}]);

@@ -1,8 +1,8 @@
 
-    <ion-header>
+    <ion-header class="ion-no-border">
       <ion-toolbar>
         <ion-buttons slot="start"><ion-back-button defaultHref="/operator/fleet/jeepneys" /></ion-buttons>
-        <ion-title>{{ jeepney()?.plateNo ?? 'Jeepney' }}</ion-title>
+        <ion-title>Jeepney details</ion-title>
         @if (jeepney()) {
           <ion-buttons slot="end"><ion-button [routerLink]="['/operator/fleet/jeepneys', jeepneyId, 'edit']">Edit</ion-button></ion-buttons>
         }
@@ -18,22 +18,14 @@
           <app-state-panel panelId="jeepney-missing" icon="bus-outline" title="Jeepney not available" message="It does not exist or is not part of your fleet." />
         } @else {
           @let j = jeepney()!;
-          <ion-list inset="true">
-            <ion-item>
-              <span slot="start" class="swatch" [style.background]="j.colorHex" aria-hidden="true"></span>
-              <ion-label><p>Plate number</p><h2>{{ j.plateNo }}</h2></ion-label>
-              <app-status-pill slot="end" [tone]="tone(j.status)">{{ label(j.status) }}</app-status-pill>
-            </ion-item>
-            <ion-item><ion-label><p>Body color</p><h2>{{ j.colorHex }}</h2></ion-label></ion-item>
-            @if (j.description) {
-              <ion-item><ion-label class="ion-text-wrap"><p>Description</p><h2>{{ j.description }}</h2></ion-label></ion-item>
-            }
-            @if (j.approvedAt) {
-              <ion-item><ion-label><p>Approved</p><h2>{{ j.approvedAt.slice(0, 10) }}</h2></ion-label></ion-item>
-            }
-          </ion-list>
+          <section class="record-summary" aria-label="Vehicle summary">
+            <div class="record-top"><div><p>Plate number</p><h1>{{ j.plateNo }}</h1></div><app-status-pill [tone]="tone(j.status)">{{ label(j.status) }}</app-status-pill></div>
+            <div class="record-color"><span class="swatch" [style.background]="j.colorHex" aria-hidden="true"></span><div><p class="record-caption">Body color</p><strong>{{ j.colorHex }}</strong></div></div>
+            @if (j.description) { <p class="record-description">{{ j.description }}</p> }
+            @if (j.approvedAt) { <p class="record-caption">Approved {{ j.approvedAt.slice(0, 10) }}</p> }
+          </section>
 
-          <section aria-labelledby="application-heading">
+          <section class="workflow-section" aria-labelledby="application-heading">
             <h2 id="application-heading" class="section-heading">Vehicle application</h2>
             @if (application(); as app) {
               <ion-list inset="true">
@@ -46,11 +38,14 @@
                 }
               </ion-list>
             } @else {
-              <p class="supporting-text">No application submitted yet.</p>
+              <aside class="vr-notice vr-notice--info"><ion-icon name="information-circle-outline" aria-hidden="true" /><div><strong>Application not submitted</strong><p>No application submitted yet. Submit for Admin review when ready.</p></div></aside>
+            }
+            @if (application()?.status === 'PENDING') {
+              <aside class="vr-notice vr-notice--warning"><ion-icon name="warning-outline" aria-hidden="true" /><div><strong>Awaiting Admin review</strong><p>GPS setup becomes available after VALRYDE approves the application.</p></div></aside>
             }
             @if (canApply()) {
               <form class="form-card" [formGroup]="applyForm" (ngSubmit)="apply()">
-                <ion-input label="Notes for VALRYDE Admin (optional)" labelPlacement="stacked" formControlName="notes" [counter]="true" maxlength="2000" />
+                <ion-textarea fill="outline" mode="md" label="Notes (optional)" labelPlacement="floating" rows="3" formControlName="notes" helperText="Sent to VALRYDE Admin." [counter]="true" maxlength="2000" />
                 @if (applyError()) {
                   <ion-note color="danger" role="alert">{{ applyError() }}</ion-note>
                 }
@@ -59,13 +54,13 @@
             }
           </section>
 
-          <section aria-labelledby="route-heading">
+          <section class="workflow-section" aria-labelledby="route-heading">
             <h2 id="route-heading" class="section-heading">Effective route</h2>
             @switch (route().kind) {
               @case ('loading') { <p role="status"><ion-spinner name="crescent" /> Checking route…</p> }
-              @case ('none') { <p class="supporting-text">No route assigned.</p> }
+              @case ('none') { <aside class="vr-notice vr-notice--info"><ion-icon name="information-circle-outline" aria-hidden="true" /><div><strong>No route assigned.</strong><p>Choose an official transit when this vehicle or its group is eligible.</p></div></aside> }
               @case ('conflict') {
-                <ion-note color="warning" role="status">This jeepney is in more than one group with a route. Set a direct route assignment to resolve it.</ion-note>
+                <aside class="vr-notice vr-notice--warning"><ion-icon name="warning-outline" aria-hidden="true" /><div><strong>Route assignment conflict</strong><p>This jeepney is in more than one group with a route. Set a direct route assignment to resolve it.</p></div></aside>
               }
               @case ('error') { <p class="supporting-text">{{ $any(route()).message }}</p> }
               @case ('route') {
@@ -83,7 +78,7 @@
             }
           </section>
 
-          <section aria-labelledby="gps-heading">
+          <section class="workflow-section" aria-labelledby="gps-heading">
             <h2 id="gps-heading" class="section-heading">GPS installation</h2>
             @if (gps(); as req) {
               <ion-list inset="true">
@@ -107,16 +102,16 @@
                   <ion-item><ion-label class="ion-text-wrap"><p>Reason</p><h2>{{ req.rejectedReason }}</h2></ion-label></ion-item>
                 }
               </ion-list>
-              <p class="supporting-text">Tracking starts only after VALRYDE verifies the installed device.</p>
+              <aside class="vr-notice vr-notice--info"><ion-icon name="information-circle-outline" aria-hidden="true" /><div><strong>Device verification</strong><p>Tracking starts only after VALRYDE verifies the installed device.</p></div></aside>
             } @else if (application()?.status === 'APPROVED') {
               <p class="supporting-text">This jeepney is approved. Request a GPS tracker installation from VALRYDE.</p>
               @if (gpsError()) {
                 <ion-note color="danger" role="alert">{{ gpsError() }}</ion-note>
               }
               <form class="form-card" [formGroup]="gpsForm" (ngSubmit)="requestGps()">
-                <ion-input fill="outline" label="Contact name *" labelPlacement="stacked" maxlength="120" formControlName="contactName" />
+                <ion-input fill="outline" label="Contact name *" labelPlacement="floating" mode="md" maxlength="120" formControlName="contactName" />
                 @if (gpsForm.controls.contactName.touched && gpsForm.controls.contactName.invalid) { <ion-note color="danger">Enter your contact name.</ion-note> }
-                <ion-input fill="outline" label="Contact phone *" type="tel" labelPlacement="stacked" maxlength="32" formControlName="contactPhone" />
+                <ion-input fill="outline" label="Contact phone *" type="tel" labelPlacement="floating" mode="md" maxlength="32" formControlName="contactPhone" />
                 @if (gpsForm.controls.contactPhone.touched && gpsForm.controls.contactPhone.invalid) { <ion-note color="danger">Enter a contact number (7–32 characters).</ion-note> }
                 <ion-item lines="none"><ion-label class="ion-text-wrap"><h3>Preferred installation date and time *</h3><p>Philippine time (PHT). Admin confirms the schedule.</p></ion-label></ion-item>
                 <ion-datetime-button datetime="installation-preference" />
@@ -127,11 +122,11 @@
                 <ion-button type="submit" expand="block" [disabled]="requestingGps()">{{ requestingGps() ? 'Submitting…' : 'Request GPS installation' }}</ion-button>
               </form>
             } @else {
-              <p class="supporting-text">Available after VALRYDE Admin approves this jeepney's application.</p>
+              <aside class="vr-notice vr-notice--warning"><ion-icon name="warning-outline" aria-hidden="true" /><div><strong>Approval required</strong><p>Available after VALRYDE Admin approves this jeepney's application.</p></div></aside>
             }
           </section>
 
-          <section aria-labelledby="driver-heading">
+          <section class="workflow-section" aria-labelledby="driver-heading">
             <h2 id="driver-heading" class="section-heading">Driver</h2>
             @if (driversLoading()) {
               <p role="status"><ion-spinner name="crescent" /> Loading Driver directory…</p>

@@ -1,0 +1,15 @@
+/* Record overview: server identity/state first, related tasks below. */
+.record-summary { background: var(--vr-color-surface); border: 1px solid var(--vr-color-border); border-radius: 16px; padding: 16px; display: grid; gap: 12px; min-width: 0; }
+.record-top { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.record-top > div { flex: 1 1 120px; min-width: 0; }
+.record-top h1 { font-size: 25px; font-weight: 750; margin: 3px 0 0; overflow-wrap: anywhere; line-height: 1.2; }
+.record-top p, .record-caption { color: var(--vr-color-text-muted); font-size: 13px; margin: 0; }
+.record-color { display: flex; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid var(--vr-color-border); }
+.record-color span { flex-shrink: 0; }
+.record-description { margin: 0; line-height: 1.4; overflow-wrap: anywhere; }
+.workflow-section { display: grid; gap: 10px; }
+.workflow-section .section-heading { margin: 0; font-size: 17px; }
+.workflow-section ion-list[inset] { margin: 0; border-radius: 14px; border: 1px solid var(--vr-color-border); }
+.workflow-section .supporting-text { margin: 0; }
+.workflow-section ion-toolbar { --background: transparent; --padding-start: 0; --padding-end: 0; }
+.workflow-section ion-button { min-height: 44px; }

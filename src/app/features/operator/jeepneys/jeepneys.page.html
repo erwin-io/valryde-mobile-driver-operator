@@ -1,16 +1,16 @@
 
-    <ion-header>
+    <ion-header class="ion-no-border">
       <ion-toolbar>
         <ion-buttons slot="start"><ion-back-button defaultHref="/operator/fleet" /></ion-buttons>
         <ion-title>My jeepneys</ion-title>
-        <ion-buttons slot="end"><ion-button routerLink="/operator/fleet/jeepneys/new">Add</ion-button></ion-buttons>
+        <ion-buttons slot="end"><ion-button aria-label="Add jeepney" routerLink="/operator/fleet/jeepneys/new">Add</ion-button></ion-buttons>
       </ion-toolbar>
-      <ion-toolbar>
-        <ion-searchbar class="search" aria-label="Search plate number" placeholder="Search plate number" (ionInput)="query.set($any($event).detail.value ?? '')" />
+      <ion-toolbar class="search-toolbar">
+        <ion-searchbar mode="ios" class="search" aria-label="Search plate number" placeholder="Search plate number" (ionInput)="query.set($any($event).detail.value ?? '')" />
       </ion-toolbar>
     </ion-header>
     <ion-content class="page-content">
-      <main class="page-stack">
+      <main class="page-stack"><header class="fleet-intro"><h1>Fleet vehicles</h1><p class="supporting-text">Approval status and vehicle details in one place.</p></header>
         @switch (state()) {
           @case ('loading') {
             <ion-list inset="true" aria-busy="true" aria-label="Loading jeepneys">
@@ -35,7 +35,7 @@
             } @else if (visible().length === 0) {
               <p class="supporting-text">No plate matches “{{ query() }}”.</p>
             } @else {
-              <ion-list inset="true">
+              <ion-list class="fleet-list" lines="none">
                 @for (jeepney of visible(); track jeepney.id) {
                   <ion-item [routerLink]="['/operator/fleet/jeepneys', jeepney.id]" detail="true">
                     <span slot="start" class="swatch" [style.background]="jeepney.colorHex" aria-hidden="true"></span>

@@ -100,6 +100,76 @@ describe('SessionService', () => {
     expect(session.user()).toBeNull();
   });
 
+  it('revokes only an abandoned credential login and preserves the next session', async () => {
+    const session = TestBed.inject(SessionService);
+    const delayed = new Subject<AuthTokens>();
+    api.login.mockReturnValueOnce(delayed);
+    let active = true;
+    const lease = () => active;
+    const abandoned = session.login({ email: 'old', password: 'secret' }, lease);
+    active = false;
+    session.cancelInteractiveAuthentication(lease);
+    expect(session.status()).toBe('anonymous');
+    api.login.mockReturnValueOnce(of(withRoles(['DRIVER'], 'new-refresh')));
+    await session.login({ email: 'new', password: 'secret' });
+    delayed.next(withRoles(['OPERATOR'], 'abandoned-refresh'));
+    await expect(abandoned).rejects.toBeInstanceOf(SessionSupersededError);
+    await settle();
+    expect(api.logout).toHaveBeenCalledWith('abandoned-refresh');
+    expect(api.logout).not.toHaveBeenCalledWith('new-refresh');
+    expect(vault.stored).toBe('new-refresh');
+    expect(session.activeRole()).toBe('DRIVER');
+  });
+
+  it('cancels a just-accepted interactive session without revoking the next session', async () => {
+    const session = TestBed.inject(SessionService);
+    let active = true;
+    const lease = () => active;
+    await session.login({ email: 'old', password: 'secret' }, lease);
+    active = false;
+    session.cancelInteractiveAuthentication(lease);
+    api.login.mockReturnValueOnce(of(withRoles(['DRIVER'], 'new-refresh')));
+    await signIn(session);
+    await settle();
+    expect(api.logout).toHaveBeenCalledWith(tokens.refreshToken);
+    expect(api.logout).not.toHaveBeenCalledWith('new-refresh');
+    expect(vault.stored).toBe('new-refresh');
+    expect(session.activeRole()).toBe('DRIVER');
+  });
+
+  it('does not exchange a Google token after the initiating form has left', async () => {
+    const session = TestBed.inject(SessionService);
+    let resolve!: (token: string) => void;
+    let active = true;
+    const lease = () => active;
+    const pending = session.signInWithGoogle('DRIVER', () => new Promise(r => resolve = r), lease);
+    active = false;
+    session.cancelInteractiveAuthentication(lease);
+    await signIn(session);
+    resolve('late-id-token');
+    expect(await pending).toBe(false);
+    expect(api.googleLogin).not.toHaveBeenCalled();
+    expect(session.activeRole()).toBe('OPERATOR');
+  });
+
+  it('revokes only the late Google session when the form leaves during backend exchange', async () => {
+    const session = TestBed.inject(SessionService);
+    const delayed = new Subject<AuthTokens>();
+    api.googleLogin.mockReturnValue(delayed);
+    let active = true;
+    const lease = () => active;
+    const pending = session.signInWithGoogle('DRIVER', async () => 'fixture-token', lease);
+    await settle();
+    active = false;
+    session.cancelInteractiveAuthentication(lease);
+    await signIn(session);
+    delayed.next(withRoles(['DRIVER'], 'abandoned-google-refresh'));
+    expect(await pending).toBe(false);
+    expect(api.logout).toHaveBeenCalledWith('abandoned-google-refresh');
+    expect(api.logout).not.toHaveBeenCalledWith(tokens.refreshToken);
+    expect(session.activeRole()).toBe('OPERATOR');
+  });
+
   it('selects the single authorized mobile role after login', async () => {
     const session = TestBed.inject(SessionService);
     await signIn(session);

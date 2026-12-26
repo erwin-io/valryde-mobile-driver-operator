@@ -1,57 +1,59 @@
+<ion-header class="ion-no-border"><ion-toolbar><ion-title>Driver Home</ion-title></ion-toolbar></ion-header>
+<ion-content class="page-content">
+  @if (foundationPreview()) {
+    <div class="foundation-notice"><ion-icon name="warning-outline" aria-hidden="true" /> Foundation preview — no backend data is simulated.</div>
+  }
+  <main class="page-stack dashboard">
+    <section class="intro"><p class="eyebrow">DRIVER ACCESS</p><h1>Your assigned jeepney</h1><p>Check your current route and tracker status.</p></section>
 
-    <ion-header class="ion-no-border"><ion-toolbar><ion-title>Driver Home</ion-title></ion-toolbar></ion-header>
-    <ion-content class="page-content">
-      @if (foundationPreview()) {
-        <div class="foundation-notice"><ion-icon name="warning-outline" /> Foundation preview — no backend data is simulated.</div>
-      }
-      <main class="page-stack">
-        <section class="welcome-block">
-          <p class="eyebrow">DRIVER ACCESS</p>
-          <h1>Your assigned jeepney</h1>
-          <p>Your active assignment and official route, confirmed by VALRYDE.</p>
-        </section>
-
-        @if (vehicles() === null || vehicles()!.length === 0 || live.own()?.status === 'scope-lost') {
-          <app-state-panel
-            panelId="driver-assignment"
-            icon="bus-outline"
-            [title]="loadFailed() ? 'Jeepneys unavailable' : 'No assigned jeepney'"
-            [message]="loadFailed() ? 'Your jeepneys could not be loaded. Check your connection and try again.' : 'An authorized operator must associate your account and assign an eligible jeepney.'"
-            [actionLabel]="loadFailed() ? 'Try again' : undefined"
-            (action)="load()"
-          />
-        } @else {
-          <section aria-labelledby="driver-vehicles-heading">
-            <h2 id="driver-vehicles-heading" class="section-heading">Current assignment</h2>
-            <p class="supporting-text">Only your current server-confirmed assignment is shown.</p>
-            <ion-list inset="true">
-              @for (v of vehicles(); track v.jeepney.id) {
-                <ion-item [routerLink]="foundationPreview() ? undefined : '/driver/map'" [queryParams]="foundationPreview() ? undefined : { jeepneyId: v.jeepney.id }" [detail]="!foundationPreview()">
-                  <span slot="start" class="swatch" [style.background]="v.jeepney.colorHex" aria-hidden="true"></span>
-                  <ion-label class="ion-text-wrap">
-                    <h2>{{ v.jeepney.plateNo }}</h2>
-                    <p>{{ v.route }}</p>
-                  </ion-label>
-                  <app-status-pill slot="end" [tone]="tone(v.jeepney.status)">{{ label(v.jeepney.status) }}</app-status-pill>
-                </ion-item>
-              }
-            </ion-list>
-          </section>
+    @if (assignmentNotice(); as notice) {
+      <section class="notice" aria-label="Current assignment status">
+        <div class="notice-content" role="status">
+          <span class="icon-tile">
+            @if (notice.loading) { <ion-spinner name="crescent" aria-hidden="true" /> }
+            @else { <ion-icon [name]="notice.icon" aria-hidden="true" /> }
+          </span>
+          <div><h2>{{ notice.title }}</h2><p>{{ notice.message }}</p></div>
+        </div>
+        @if (notice.action) {
+          <ion-button fill="outline" expand="block" (click)="load()"><ion-icon slot="start" name="refresh-outline" aria-hidden="true" />{{ notice.action }}</ion-button>
         }
-
-        <section aria-labelledby="driver-status-heading">
-          <div class="section-row">
-            <h2 id="driver-status-heading" class="section-heading">Operational status</h2>
-            <app-status-pill>{{ live.ownPoint() ? 'Fresh' : 'Unknown' }}</app-status-pill>
+      </section>
+    } @else {
+      <section class="assignment" aria-labelledby="driver-vehicles-heading">
+        <div class="assignment-head"><h2 id="driver-vehicles-heading">Current assignment</h2><ion-icon name="bus-outline" aria-hidden="true" /></div>
+        @for (v of vehicles(); track v.jeepney.id) {
+          <div class="vehicle">
+            <span class="swatch" [style.background]="v.jeepney.colorHex" aria-hidden="true"></span>
+            <div><p>Plate number</p><strong>{{ v.jeepney.plateNo }}</strong></div>
+            <app-status-pill [tone]="tone(v.jeepney.status)">{{ label(v.jeepney.status) }}</app-status-pill>
           </div>
-          <ion-list inset="true">
-            <ion-item>
-              <ion-icon name="pulse-outline" slot="start" aria-hidden="true" />
-              <ion-label><h3>Tracker status</h3><p>{{ live.ownPoint() ? 'Fresh GPS tracker fix' : 'No fresh GPS tracker fix' }}</p></ion-label>
-            </ion-item>
-          </ion-list>
-        </section>
+          <div class="route-summary"><span>Official route</span><p>{{ v.route }}</p></div>
+          <ion-button expand="block" routerLink="/driver/map" [queryParams]="{ jeepneyId: v.jeepney.id }"><ion-icon slot="start" name="map-outline" aria-hidden="true" />Open route map</ion-button>
+        }
+      </section>
+    }
 
-        <ion-button expand="block" size="large" routerLink="/driver/map" [disabled]="foundationPreview()">Open route map</ion-button>
-      </main>
-    </ion-content>
+    <section aria-labelledby="driver-status-heading">
+      <div class="section-row"><h2 id="driver-status-heading">Operational status</h2><app-status-pill [tone]="live.ownPoint() ? 'success' : 'unknown'">{{ live.ownPoint() ? 'Fresh' : 'Unknown' }}</app-status-pill></div>
+      <div class="gps-card"><span class="icon-tile"><ion-icon name="pulse-outline" aria-hidden="true" /></span><div>
+        @if (live.ownPoint(); as point) {
+          <h3>Fresh GPS tracker fix</h3><p>Last fix: {{ point.position.fixTime | date:'MMM d, h:mm a' }}</p><p>Route compliance: {{ point.routeCompliance === 'ON_ROUTE' ? 'On route' : point.routeCompliance === 'OFF_ROUTE' ? 'Off route' : 'Unknown' }}</p>
+        } @else {
+          <h3>No fresh GPS tracker fix</h3>
+          <p>{{ live.own()?.status === 'unavailable' ? 'Tracking is temporarily unavailable. This does not establish that the tracker is offline.' : assignmentNotice() ? 'An active assigned jeepney with valid GPS reports is required to show tracker status.' : 'Fresh reports appear here when your assigned jeepney’s tracker sends valid data.' }}</p>
+        }
+      </div></div>
+    </section>
+
+    <section aria-labelledby="driver-actions-heading">
+      <div class="section-row"><h2 id="driver-actions-heading">Quick actions</h2></div>
+      <div class="action-grid" [class.has-assignment]="!assignmentNotice()">
+        @if (assignmentNotice()) { <ion-button fill="clear" routerLink="/driver/map" [disabled]="foundationPreview()"><span class="action-content"><span class="icon-tile"><ion-icon name="map-outline" aria-hidden="true" /></span><strong>Route map</strong><small>View your route</small></span></ion-button> }
+        <ion-button fill="clear" routerLink="/driver/group" [disabled]="foundationPreview()"><span class="action-content"><span class="icon-tile"><ion-icon name="people-outline" aria-hidden="true" /></span><strong>My group</strong><small>Fleet members</small></span></ion-button>
+        <ion-button fill="clear" routerLink="/driver/events" [disabled]="foundationPreview()"><span class="action-content"><span class="icon-tile"><ion-icon name="pulse-outline" aria-hidden="true" /></span><strong>Events</strong><small>Tracker activity</small></span></ion-button>
+        <ion-button fill="clear" routerLink="/driver/account" [disabled]="foundationPreview()"><span class="action-content"><span class="icon-tile"><ion-icon name="person-circle-outline" aria-hidden="true" /></span><strong>Account</strong><small>Profile and security</small></span></ion-button>
+      </div>
+    </section>
+  </main>
+</ion-content>

@@ -202,6 +202,71 @@ describe('Operator fleet pages', () => {
     };
   });
 
+  describe('Full-screen task lifecycle', () => {
+    it('closes a pending driver association on leave and ignores its late feedback', async () => {
+      const pending = new Subject<{ displayName: string }>();
+      api.associateDriver.mockReturnValue(pending);
+      const { fixture, settle } = await render(DriversPage);
+      const page = fixture.componentInstance as unknown as {
+        openAssociation(): void; associate(): Promise<void>; ionViewWillLeave(): void;
+        associationEmail: { setValue(value: string): void; value: string };
+        associationOpen(): boolean; associationNotice(): string | null; canDismissAssociation(): Promise<boolean>;
+      };
+      page.openAssociation();
+      page.associationEmail.setValue('driver@example.invalid');
+      const work = page.associate();
+      expect(await page.canDismissAssociation()).toBe(false);
+      page.ionViewWillLeave();
+      expect(page.associationOpen()).toBe(false);
+      expect(await page.canDismissAssociation()).toBe(true);
+      expect(page.associationEmail.value).toBe('');
+      pending.next({ displayName: 'Fixture' });
+      await work; await settle();
+      expect(page.associationNotice()).toBeNull();
+    });
+
+    it('closes member picker and discards late mutation feedback when leaving', async () => {
+      const pending = new Subject<string>();
+      api.addDriverToGroup.mockReturnValue(pending);
+      const { fixture } = await render(GroupDetailPage, { id: 'g-1' });
+      const page = fixture.componentInstance as unknown as {
+        openPicker(value: 'DRIVER'): void; addDriver(value: DriverDirectoryEntry): Promise<void>;
+        ionViewWillLeave(): void; picker(): string | null; canDismissPicker(): Promise<boolean>; memberMessage(): string | null;
+      };
+      page.openPicker('DRIVER');
+      const work = page.addDriver(driver());
+      expect(await page.canDismissPicker()).toBe(false);
+      page.ionViewWillLeave();
+      expect(page.picker()).toBeNull();
+      expect(await page.canDismissPicker()).toBe(true);
+      pending.next('ok');
+      await work;
+      expect(page.memberMessage()).toBeNull();
+    });
+
+    it('closes the request editor and leaves no draft or late error on a different view', async () => {
+      const pending = new Subject<unknown>();
+      api.createRouteChange.mockReturnValue(pending);
+      const { fixture } = await render(RequestsPage);
+      const page = fixture.componentInstance as unknown as {
+        openEditor(): void; submitRouteChange(): Promise<void>; ionViewWillLeave(): void;
+        form: { patchValue(value: object): void; getRawValue(): { title: string } };
+        editorOpen(): boolean; canDismissEditor(): Promise<boolean>; submitError(): string | null;
+      };
+      page.openEditor();
+      page.form.patchValue({ title: 'Fixture route', description: 'A sufficiently detailed fixture proposal' });
+      const work = page.submitRouteChange();
+      expect(await page.canDismissEditor()).toBe(false);
+      page.ionViewWillLeave();
+      expect(page.editorOpen()).toBe(false);
+      expect(await page.canDismissEditor()).toBe(true);
+      expect(page.form.getRawValue().title).toBe('');
+      pending.error(new Error('Late failure'));
+      await work;
+      expect(page.submitError()).toBeNull();
+    });
+  });
+
   describe('DriversPage (O08)', () => {
     it('lists the Operator-scoped directory with server totals and assignment state', async () => {
       api.listDrivers.mockReturnValue(
@@ -592,7 +657,7 @@ describe('Operator fleet pages', () => {
       const { text } = await render(FleetHubPage);
       expect(text()).toMatch(/My jeepneys[\s\S]*2/);
       expect(text()).toMatch(/Fleet groups[\s\S]*1/);
-      expect(text()).toMatch(/Drivers[\s\S]*—/);
+      expect(text()).toMatch(/Drivers[\s\S]*Unavailable/);
     });
 
     it('shows only the server-confirmed Driver assignment and route summary', async () => {
@@ -694,10 +759,21 @@ describe('Operator fleet pages', () => {
 
     it('lists official routes with server search', async () => {
       const { fixture, settle, text } = await render(TransitsPage);
-      expect(text()).toContain('T101 · Cubao – Quiapo');
+      expect(text()).toContain('T101');
+      expect(text()).toContain('Cubao – Quiapo');
+      expect(fixture.nativeElement.querySelector('ion-searchbar').getAttribute('mode')).toBe('ios');
       (fixture.componentInstance as unknown as { search(q: string): void }).search(' quiapo ');
       await settle();
       expect(api.listRoutes).toHaveBeenLastCalledWith({ q: 'quiapo', page: 1, pageSize: 20 });
+    });
+
+    it('shows a route code once when the public name duplicates it, using official endpoints as title', async () => {
+      api.listRoutes.mockReturnValue(of({ routes: [{ ...transitRoute, publicName: 'T101' }], pagination: { page: 1, pageSize: 20, total: 1, totalPages: 1 } }));
+      const { fixture } = await render(TransitsPage);
+      const card = fixture.nativeElement.querySelector('.fleet-list ion-item');
+      expect(card.querySelector('.route-badge').textContent.trim()).toBe('T101');
+      expect(card.querySelector('h2').textContent.trim()).toBe('Cubao – Quiapo');
+      expect(card.textContent.match(/T101/g)).toHaveLength(1);
     });
 
     it('shows an empty catalogue', async () => {
@@ -758,7 +834,9 @@ describe('Operator fleet pages', () => {
       page.choose(transitRoute.directions[0]);
       await page.assign('j:anything');
       expect(api.assignRoute).not.toHaveBeenCalled();
-      expect(text()).toContain('No approved, active jeepney or active group is available.');
+      expect(text()).toContain('No eligible assignment targets');
+      expect(fixture.nativeElement.querySelector('.vr-notice--warning')).toBeTruthy();
+      expect(text().match(/Only approved, active jeepneys or active fleet groups can receive an assignment/g)).toHaveLength(1);
     });
   });
 });

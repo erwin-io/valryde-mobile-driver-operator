@@ -1,31 +1,45 @@
-
-    <ion-header>
-      <ion-toolbar>
-        <ion-buttons slot="start"><ion-back-button [defaultHref]="accountHref" /></ion-buttons>
-        <ion-title>Edit profile</ion-title>
-      </ion-toolbar>
-    </ion-header>
-    <ion-content class="page-content">
-      <main class="page-stack narrow">
-        <form class="form-card" [formGroup]="form" (ngSubmit)="save()">
-          <div class="auth-fields">
-
-              <ion-input fill="outline" mode="md" [readonly]="saving()"
-                label="Display name"
-                labelPlacement="stacked"
-                autocomplete="name"
-                formControlName="displayName"
-                [counter]="true"
-                maxlength="120"
-                errorText="Enter a name of 1–120 characters."
-              />
-
-          </div>
-          <p class="supporting-text">Your email and role are managed separately and are not changed here.</p>
-          @if (notice()) {
-            <ion-note [color]="noticeIsError() ? 'danger' : 'success'" role="status">{{ notice() }}</ion-note>
-          }
-          <ion-button type="submit" expand="block" size="large" [disabled]="saving()">Save</ion-button>
-        </form>
-      </main>
-    </ion-content>
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start"><ion-back-button [defaultHref]="accountHref" /></ion-buttons>
+    <ion-title>Edit profile</ion-title>
+  </ion-toolbar>
+</ion-header>
+<ion-content class="page-content">
+  <main class="account-layout">
+    <div class="account-intro">
+      <h1>What should we call you?</h1>
+      <p>This name appears on your VALRYDE account.</p>
+    </div>
+    <form class="account-form" [formGroup]="form" (ngSubmit)="save()">
+      <div class="auth-fields">
+        <ion-input
+          fill="outline"
+          mode="md"
+          [readonly]="saving()"
+          label="Name"
+          labelPlacement="floating"
+          autocomplete="name"
+          formControlName="displayName"
+          [class.ion-touched]="form.controls.displayName.touched"
+          [class.ion-untouched]="!form.controls.displayName.touched"
+          maxlength="120"
+          errorText="Enter a name of 1–120 characters."
+        />
+      </div>
+      <p class="supporting-text">Your email and role are managed separately and are not changed here.</p>
+      @if (notice()) {
+        <ion-note
+          class="vr-notice"
+          [class.vr-notice--danger]="noticeIsError()"
+          [class.vr-notice--info]="!noticeIsError()"
+          [color]="noticeIsError() ? 'danger' : 'success'"
+          role="status"
+          >{{ notice() }}</ion-note
+        >
+      }
+      <ion-button class="action" type="submit" expand="block" [disabled]="saving()">{{
+        saving() ? "Saving…" : "Save name"
+      }}</ion-button>
+    </form>
+  </main>
+</ion-content>
