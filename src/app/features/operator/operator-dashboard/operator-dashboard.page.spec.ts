@@ -11,7 +11,7 @@ describe('Operator dashboard presentation', () => {
   const setup = async (failDrivers = false) => {
     const summary = signal<ReturnType<typeof summarizeVehicles> | null>(null);
     const status = signal<'idle'|'loading'|'available'|'unavailable'|'expired'|'forbidden'>('unavailable');
-    const live = { summary, status, view: () => ({snapshotAt: '2026-12-25T00:00:00Z'}), start: vi.fn(), stop: vi.fn(), refresh: vi.fn() };
+    const live = { summary, status, refreshing: signal(false), view: () => ({snapshotAt: '2026-12-25T00:00:00Z'}), start: vi.fn(), stop: vi.fn(), refresh: vi.fn() };
     const api = {
       listJeepneys: vi.fn(() => of([])),
       listGroups: vi.fn(() => of([])),

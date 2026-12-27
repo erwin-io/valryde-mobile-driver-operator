@@ -25,23 +25,23 @@
             </dl>
           </div>
           @if (metrics.unknown === metrics.total) {
-            <p class="hero-note" role="status">No confirmed tracker status yet. Unknown does not mean offline.</p>
+            <p class="hero-note" role="status">No current confirmed tracker status. Unknown does not mean offline.</p>
           }
           <dl class="motion-grid" aria-label="Current motion and compliance">
             <div><dt>Moving</dt><dd>{{ metrics.moving }}</dd></div>
             <div><dt>Stopped</dt><dd>{{ metrics.stopped }}</dd></div>
             <div><dt>Off route</dt><dd>{{ metrics.offRoute }}</dd></div>
           </dl>
-          <p class="hero-note">{{ metrics.total }} vehicles in tracking snapshot</p>
+          <p class="hero-note">{{ metrics.total }} vehicles in tracking snapshot · Refreshes while open</p>
           <p class="hero-note">Motion unknown: {{ metrics.motionUnknown }} · Compliance unknown: {{ metrics.complianceUnknown }}</p>
         } @else {
           <div class="tracking-state" role="status"><ion-icon name="bus-outline" aria-hidden="true" /><div><h3>No tracked jeepneys yet</h3><p>Add a jeepney and complete its GPS setup to begin monitoring.</p></div></div>
         }
-        <p class="hero-note">Snapshot: {{ live.view()?.snapshotAt | date:'MMM d, h:mm a' }}</p>
+        <p class="hero-note">Snapshot: {{ live.view()?.snapshotAt | date:'MMM d, h:mm:ss a' }}</p>
       } @else if (live.status() === 'loading') {
         <div class="tracking-state" role="status"><ion-spinner name="crescent" aria-hidden="true" /><div><h3>Loading tracker status</h3><p>Checking your permitted fleet.</p></div></div>
       } @else if (live.status() === 'expired') {
-        <div class="tracking-state" role="status"><ion-icon name="refresh-outline" aria-hidden="true" /><div><h3>Snapshot expired</h3><p>Refresh for current tracker status.</p></div></div>
+        <div class="tracking-state" role="status"><ion-icon name="refresh-outline" aria-hidden="true" /><div><h3>Snapshot expired</h3><p>Waiting for a fresh authorized snapshot. You can also refresh.</p></div></div>
       } @else {
         <div class="tracking-state" role="status"><ion-icon [name]="live.status() === 'forbidden' ? 'lock-closed-outline' : 'cloud-offline-outline'" aria-hidden="true" /><div>
           <h3>{{ live.status() === 'forbidden' ? 'Tracking access unavailable' : 'GPS status not available' }}</h3>
@@ -50,7 +50,7 @@
       }
       <div class="hero-actions">
         <ion-button fill="solid" routerLink="/operator/fleet/live"><ion-icon slot="start" name="map-outline" aria-hidden="true" />Fleet map</ion-button>
-        <ion-button fill="outline" [disabled]="live.status() === 'loading'" (click)="live.refresh()"><ion-icon slot="start" name="refresh-outline" aria-hidden="true" />Refresh</ion-button>
+        <ion-button fill="outline" [disabled]="live.refreshing()" (click)="live.refresh()"><ion-icon slot="start" name="refresh-outline" aria-hidden="true" />Refresh</ion-button>
       </div>
     </section>
 

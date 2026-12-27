@@ -106,14 +106,39 @@ export function decodeOperatorSnapshot(value: unknown, startedAt: number): Opera
   return { snapshotAt, startedAt, vehicles };
 }
 
+const maxSnapshotAgeMs = 30_000;
+const maxFixAgeMs = 30_000;
+const displaySafetyMs = 1_000;
+const renewalLeadMs = 3_000;
+export const operatorMinimumRefreshMs = 5_000;
+const operatorNormalRefreshMs = 15_000;
+
+function currentExpiry(vehicle: OperatorVehicle): number | null {
+  return vehicle.locationStatus === 'CURRENT' && vehicle.position && vehicle.availableUntil
+    ? Math.min(Date.parse(vehicle.availableUntil), Date.parse(vehicle.position.fixTime) + maxFixAgeMs) : null;
+}
+
+/** Monotonic request deadline derived from the earliest authoritative current
+ * row expiry, including the request RTT conservatively. Bound it to 5–15s;
+ * empty or already unknown fleets use the normal 15s cadence. */
+export function nextOperatorRefresh(snapshot: OperatorSnapshot): number {
+  const serverTime = Date.parse(snapshot.snapshotAt);
+  let expiry = serverTime + maxSnapshotAgeMs;
+  for (const vehicle of snapshot.vehicles) {
+    const deadline = currentExpiry(vehicle);
+    if (deadline !== null) expiry = Math.min(expiry, deadline);
+  }
+  return snapshot.startedAt + Math.max(operatorMinimumRefreshMs, Math.min(operatorNormalRefreshMs, expiry - serverTime - renewalLeadMs));
+}
+
 /** Uses server time plus monotonic elapsed time (including request RTT). Never promote stale GPS or an absent fix to offline. */
 export function ageOperatorSnapshot(snapshot: OperatorSnapshot, monotonicNow: number): { expired: boolean; vehicles: OperatorVehicle[] } {
-  const elapsed = Math.max(0, monotonicNow - snapshot.startedAt) + 1000;
+  const elapsed = Math.max(0, monotonicNow - snapshot.startedAt) + displaySafetyMs;
   const now = Date.parse(snapshot.snapshotAt) + elapsed;
-  const expired = elapsed >= 30_000;
+  const expired = elapsed >= maxSnapshotAgeMs;
   return { expired, vehicles: snapshot.vehicles.map(v => {
-    if (!expired && v.locationStatus === 'CURRENT' && v.position && v.availableUntil &&
-      Math.min(Date.parse(v.availableUntil), Date.parse(v.position.fixTime) + 30_000) > now) return v;
+    const deadline = currentExpiry(v);
+    if (!expired && deadline !== null && deadline > now) return v;
     if (!expired && v.locationStatus !== 'CURRENT') return v;
     return { ...v, trackerStatus: 'UNKNOWN', motionStatus: 'UNKNOWN', routeCompliance: 'UNKNOWN',
       locationStatus: v.position ? 'LAST_KNOWN' : 'NONE', availableUntil: null };

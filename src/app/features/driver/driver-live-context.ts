@@ -2,7 +2,7 @@ import { computed, effect, inject, Injectable, signal, untracked, DestroyRef } f
 import { type Subscription } from 'rxjs';
 import { SessionService } from "../../core/session.service";
 import type { DriverAssignment, Jeepney, FleetGroup } from "../../core/fleet.models";
-import { DriverTrackingService, groupVehicles, type GroupMember } from './driver-tracking.service';
+import { DriverTrackingService, groupVehicles, updateLastSeen, type GroupMember } from './driver-tracking.service';
 import type { TrackingView } from "../../core/scoped-mobile-tracking";
 
 @Injectable()
@@ -23,6 +23,7 @@ export class DriverLiveContext {
   readonly groupId = signal<string | null>(null);
   readonly members = signal<GroupMember[]>([]);
   readonly group = signal<TrackingView | null>(null);
+  readonly groupLastSeen = signal<ReadonlyMap<string, string>>(new Map());
   readonly groupError = signal(false);
   readonly groupsLoading = signal(false);
   readonly groupPoints = computed(() => groupVehicles(this.members(), this.group(), this.vehicle?.id ?? null));
@@ -53,7 +54,7 @@ export class DriverLiveContext {
 
   private disconnect(): void {
     ++this.epoch; ++this.groupEpoch; this.ownSub?.unsubscribe(); this.groupSub?.unsubscribe(); clearInterval(this.refreshTimer);
-    this.own.set(null); this.group.set(null); this.members.set([]); this.groups.set([]); this.groupId.set(null);
+    this.own.set(null); this.group.set(null); this.groupLastSeen.set(new Map()); this.members.set([]); this.groups.set([]); this.groupId.set(null);
     this.groupsLoading.set(false); this.groupError.set(false);
   }
 
@@ -63,9 +64,13 @@ export class DriverLiveContext {
     const epoch = this.epoch;
     if (this.vehicle?.status === 'ACTIVE') this.ownSub = this.api.own(this.vehicle.id).subscribe(view => {
       this.own.set(view);
-      if (view.status === 'scope-lost') { this.vehicle = null; this.groupSub?.unsubscribe(); clearInterval(this.refreshTimer); ++this.groupEpoch; this.group.set(null); this.members.set([]); this.groups.set([]); }
+      if (view.status === 'scope-lost') {
+        this.vehicle = null; this.groupSub?.unsubscribe(); clearInterval(this.refreshTimer);
+        ++this.epoch; ++this.groupEpoch; this.group.set(null); this.groupLastSeen.set(new Map());
+        this.members.set([]); this.groups.set([]); this.groupId.set(null); this.groupsLoading.set(false); this.groupError.set(true);
+      }
     });
-    if (!this.wantGroups) return;
+    if (!this.wantGroups || epoch !== this.epoch) return;
     this.groupsLoading.set(true);
     try {
       const groups = await this.api.permittedGroups(this.assignment, this.vehicle?.operatorId ?? null);
@@ -79,29 +84,39 @@ export class DriverLiveContext {
   async chooseGroup(groupId: string): Promise<void> {
     if (!this.api || !this.active || !this.groups().some(g => g.id === groupId)) return;
     const epoch = ++this.groupEpoch;
-    this.groupSub?.unsubscribe(); clearInterval(this.refreshTimer); this.group.set(null); this.members.set([]);
+    this.groupSub?.unsubscribe(); clearInterval(this.refreshTimer); this.group.set(null); this.groupLastSeen.set(new Map()); this.members.set([]);
     this.groupId.set(groupId); this.groupError.set(false); this.groupsLoading.set(true);
+    let reloading = false;
     const reload = async () => {
+      if (reloading || epoch !== this.groupEpoch) return false;
+      reloading = true;
       try {
         const members = await this.api!.members(groupId);
         if (epoch !== this.groupEpoch) return false;
         if (this.session?.user()?.roles.includes('OPERATOR') && !members.some(m => m.memberType === 'DRIVER' &&
           m.driverId === this.assignment?.driverId && m.status === 'ACTIVE')) throw new Error('Group membership lost');
         this.members.set(members);
+        this.groupLastSeen.update(previous => updateLastSeen(members, this.groupPoints(), previous, true));
         return true;
       } catch {
         if (epoch === this.groupEpoch) {
-          this.members.set([]); this.group.set(null); this.groupSub?.unsubscribe(); clearInterval(this.refreshTimer);
-          this.groupError.set(true);
+          this.members.set([]); this.group.set(null); this.groupLastSeen.set(new Map()); this.groupSub?.unsubscribe(); clearInterval(this.refreshTimer);
+          ++this.groupEpoch; this.groupError.set(true); this.groupsLoading.set(false);
         }
         return false;
-      } finally { if (epoch === this.groupEpoch) this.groupsLoading.set(false); }
+      } finally { reloading = false; if (epoch === this.groupEpoch) this.groupsLoading.set(false); }
     };
     if (!await reload() || epoch !== this.groupEpoch) return;
     this.groupSub = this.api.group(groupId).subscribe(view => {
+      if (epoch !== this.groupEpoch) return;
       this.group.set(view);
-      if (view.status === 'scope-lost') { this.members.set([]); clearInterval(this.refreshTimer); this.groupError.set(true); }
+      if (view.status === 'scope-lost') {
+        ++this.groupEpoch; this.members.set([]); this.groupLastSeen.set(new Map());
+        clearInterval(this.refreshTimer); this.groupError.set(true); this.groupsLoading.set(false);
+      } else {
+        this.groupLastSeen.update(previous => updateLastSeen(this.members(), this.groupPoints(), previous));
+      }
     });
-    this.refreshTimer = setInterval(() => void reload(), 30_000);
+    if (epoch === this.groupEpoch) this.refreshTimer = setInterval(() => void reload(), 30_000);
   }
 }

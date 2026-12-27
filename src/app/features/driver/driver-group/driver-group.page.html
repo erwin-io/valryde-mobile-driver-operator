@@ -1,22 +1,111 @@
-
-    <ion-header class="ion-no-border"><ion-toolbar><ion-title>My group</ion-title></ion-toolbar></ion-header>
-    <ion-content class="page-content"><main class="page-stack">
-      <header><h1>Group tracking</h1><p class="supporting-text">See authorized members and their latest GPS positions.</p></header>
-      @if (loading() || live.groupsLoading()) { <p role="status"><ion-spinner name="crescent"/> Loading group…</p> }
-      @if (failed() || live.groupError()) { <div class="vr-notice vr-notice--danger" role="status"><div><strong>Group tracking unavailable</strong><p>Check your connection or confirm your access with your operator.</p></div></div><ion-button fill="outline" (click)="load()">Try again</ion-button> }
-      @else if (!loading() && !live.groupsLoading() && !live.groups().length) { <div class="vr-notice vr-notice--info"><div><strong>No fleet group yet</strong><p>Your operator must add you to an active group before you can view its members.</p></div></div> }
-      @if (live.groups().length) {
-        <ion-select fill="outline" mode="md" labelPlacement="floating" label="Fleet group" [value]="live.groupId()" (ionChange)="live.chooseGroup($event.detail.value)">
-          @for (g of live.groups(); track g.id) { <ion-select-option [value]="g.id">{{ g.name }}</ion-select-option> }
-        </ion-select>
-        <p>{{ live.groupPoints().length }} vehicles with fresh GPS positions</p>
-        <app-static-route-map [paths]="[]" routeColor="#0054E9" mapLabel="Fleet group live vehicle map" [vehicles]="mapVehicles()"/>
-        @if (live.group()?.status !== 'available') { <div class="vr-notice vr-notice--warning" role="status"><div><strong>Live location unavailable</strong><p>Membership details remain available below.</p></div></div> }
-        <ion-list class="members-list"><ion-item lines="none"><ion-label><h2>Group members</h2></ion-label></ion-item>
-          @for (m of live.members(); track m.memberType === 'JEEPNEY' ? m.jeepneyId : m.driverId) {
-            @if (m.memberType === 'DRIVER') { <ion-item><ion-label>{{m.displayName}}<p>Driver • {{m.status}}</p></ion-label></ion-item> }
-            @else { <ion-item><span slot="start" class="swatch" [style.background]="m.colorHex"></span><ion-label>{{m.plateNo}}<p>{{m.status}} • {{fresh(m.jeepneyId) ? 'Fresh GPS' : 'No fresh GPS'}}</p></ion-label></ion-item> }
-          }
-        </ion-list>
+<ion-header class="ion-no-border"><ion-toolbar><ion-title>My group</ion-title></ion-toolbar></ion-header>
+<ion-content class="page-content">
+  <main class="page-stack">
+    <header><h1>Group tracking</h1><p class="supporting-text">See authorized members and their latest GPS positions.</p></header>
+    @if (loading() || live.groupsLoading()) {
+      <p role="status"><ion-spinner name="crescent"/> Loading group…</p>
+    }
+    @if (failed() || live.groupError()) {
+      <div class="vr-notice vr-notice--danger" role="status"><div><strong>Group tracking unavailable</strong><p>Check your connection or confirm your access with your operator.</p></div></div>
+      <ion-button fill="outline" (click)="load()">Try again</ion-button>
+    } @else if (!loading() && !live.groupsLoading() && !live.groups().length) {
+      <div class="vr-notice vr-notice--info"><div><strong>No fleet group yet</strong><p>Your operator must add you to an active group before you can view its members.</p></div></div>
+    }
+    @if (live.groups().length) {
+      <ion-select fill="outline" mode="md" labelPlacement="floating" label="Fleet group" [value]="live.groupId()" (ionChange)="chooseGroup($event.detail.value)">
+        @for (g of live.groups(); track g.id) { <ion-select-option [value]="g.id">{{ g.name }}</ion-select-option> }
+      </ion-select>
+      <p class="supporting-text">{{ live.groupPoints().length }} of {{ vehicles().length }} vehicles with fresh GPS positions</p>
+      <app-static-route-map [paths]="[]" routeColor="#0054E9" mapLabel="Fleet group live vehicle map" [vehicles]="mapVehicles()"/>
+      @if (live.group()?.status !== 'available' && !live.groupError()) {
+        <div class="vr-notice vr-notice--warning" role="status"><div><strong>Live location unavailable</strong><p>Authorized membership details remain available below. Missing GPS data does not mean a vehicle is offline.</p></div></div>
       }
-    </main></ion-content>
+      @if (!live.groupsLoading() && !live.groupError()) {
+        <section aria-labelledby="group-vehicles-heading">
+          <h2 id="group-vehicles-heading" class="section-heading">Group vehicles <span class="count">{{ vehicles().length }}</span></h2>
+          @if (vehicles().length) {
+            <ion-list class="members-list">
+              @for (m of vehicles(); track m.key) {
+                <ion-item button="true" detail="true" (click)="selectMember(m.key)">
+                  <span slot="start" class="swatch" [style.background]="m.colorHex" aria-hidden="true"></span>
+                  <ion-label class="ion-text-wrap">
+                    <h3>{{ m.title }}</h3>
+                    <p>{{ m.linkedTitle ?? 'No active driver in this group' }}</p>
+                    <p>{{ m.tracking?.current ? 'Fresh GPS' : 'No fresh GPS' }}</p>
+                    <p>{{ m.tracking?.source === 'checkpoint' ? 'Last recorded' : 'Last seen' }}: {{ m.tracking?.lastSeen ? (m.tracking!.lastSeen | date:'MMM d, h:mm:ss a') : 'Not available' }}</p>
+                  </ion-label>
+                  <app-status-pill slot="end" [tone]="m.statusTone">{{ m.status }}</app-status-pill>
+                </ion-item>
+              }
+            </ion-list>
+          } @else { <p class="supporting-text">No permitted vehicle members.</p> }
+        </section>
+        <section aria-labelledby="group-drivers-heading">
+          <h2 id="group-drivers-heading" class="section-heading">Group drivers <span class="count">{{ drivers().length }}</span></h2>
+          @if (drivers().length) {
+            <ion-list class="members-list">
+              @for (m of drivers(); track m.key) {
+                <ion-item button="true" detail="true" (click)="selectMember(m.key)">
+                  <ion-label class="ion-text-wrap"><h3>{{ m.title }}</h3><p>{{ m.linkedTitle ?? 'No active vehicle in this group' }}</p>
+                    @if (m.tracking) {
+                      <p>Vehicle GPS: {{ m.tracking.current ? 'Fresh' : 'No fresh GPS' }}</p>
+                      <p>{{ m.tracking.source === 'checkpoint' ? 'Last recorded' : 'Last seen' }}: {{ m.tracking.lastSeen ? (m.tracking.lastSeen | date:'MMM d, h:mm:ss a') : 'Not available' }}</p>
+                    }
+                  </ion-label>
+                  <app-status-pill slot="end" [tone]="m.statusTone">{{ m.status }}</app-status-pill>
+                </ion-item>
+              }
+            </ion-list>
+          } @else { <p class="supporting-text">No permitted driver members.</p> }
+        </section>
+        <p class="supporting-text">Last seen is a measured vehicle GPS fix observed in this group session. Last recorded is a saved tracker checkpoint that may be older. Neither means a driver is online or offline.</p>
+      }
+    }
+  </main>
+  <ion-modal class="task-modal" [isOpen]="selectedMember() !== null" (didDismiss)="selectedKey.set(null)">
+    <ng-template>
+      <ion-header class="ion-no-border"><ion-toolbar>
+        <ion-title>Group member details</ion-title>
+        <ion-buttons slot="end"><ion-button (click)="selectedKey.set(null)">Close</ion-button></ion-buttons>
+      </ion-toolbar></ion-header>
+      <ion-content class="page-content">
+        @if (selectedMember(); as m) {
+          <main class="page-stack">
+            <header class="member-header">
+              <p class="supporting-text">{{ m.memberType === 'JEEPNEY' ? 'Vehicle' : 'Driver' }}</p>
+              <h1>{{ m.title }}</h1>
+              <app-status-pill [tone]="m.statusTone">{{ m.status }}</app-status-pill>
+            </header>
+            <section class="detail-card">
+              <h2 class="section-heading">Membership details</h2>
+              <dl>
+                <dt>Registration status</dt><dd>{{ m.status }}</dd>
+                <dt>{{ m.linkedLabel }}</dt><dd>{{ m.linkedTitle ?? 'No active assignment in this group' }}</dd>
+                @if (m.colorHex) { <dt>Vehicle color</dt><dd><span class="swatch" [style.background]="m.colorHex" aria-hidden="true"></span> {{ m.colorHex }}</dd> }
+              </dl>
+            </section>
+            @if (m.tracking; as tracker) {
+              <section class="detail-card">
+                <h2 class="section-heading">Vehicle tracking</h2>
+                <app-status-pill [tone]="tracker.current ? 'success' : 'unknown'">{{ tracker.current ? 'Fresh GPS' : 'No fresh GPS' }}</app-status-pill>
+                <dl>
+                  <dt>{{ tracker.source === 'checkpoint' ? 'Last recorded (vehicle GPS checkpoint)' : 'Last seen (vehicle GPS)' }}</dt>
+                  <dd>{{ tracker.lastSeen ? (tracker.lastSeen | date:'MMM d, h:mm:ss a') : 'Not available' }}</dd>
+                  @if (tracker.current; as point) {
+                    <dt>Route status</dt><dd>{{ point.routeCompliance === 'ON_ROUTE' ? 'On route' : point.routeCompliance === 'OFF_ROUTE' ? 'Off route' : 'Unknown' }}</dd>
+                    <dt>Heading</dt><dd>{{ point.position.heading }}°</dd>
+                  } @else {
+                    <dt>Route status</dt><dd>Unknown (no fresh GPS)</dd>
+                  }
+                </dl>
+                <p class="supporting-text">A measured fix observed this session or a saved checkpoint may be shown. A saved checkpoint may be older. No stale position is displayed; missing data does not imply the driver is offline.</p>
+              </section>
+            } @else {
+              <div class="vr-notice vr-notice--info"><div><strong>No vehicle GPS details</strong><p>Only an active vehicle assigned to this driver within the selected group can supply a GPS timestamp.</p></div></div>
+            }
+          </main>
+        }
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+</ion-content>

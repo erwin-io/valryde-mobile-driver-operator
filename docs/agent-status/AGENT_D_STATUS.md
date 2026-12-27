@@ -162,6 +162,11 @@
 - State: OWNER_VERIFICATION_PENDING; not required for documentation recovery.
 
 ## Activity log (newest first; preserve prior entries)
+
+### 2026-12-28 05:46 PHT — #52 separate/new official transit proposal candidate
+- Operator Official routes and Request center link to one full-screen proposal form/status/history screen. Submit normalized textual code (optional), name, endpoints and reason, read paginated own results and Admin notes, confirm withdrawal of pending requests. Approval is explicitly not a published route or assignment; prior route flows untouched.
+- Structure (42 external templates), strict spec types/lint, three Angular UI/actual HTTP-client tests passed. Full production build/Capacitor sync and regression in progress. No physical-device acceptance or production changes. Requires API migration 019 and Admin review UI.
+- Next: Tech Lead integrates with #45 and other Partner fixes, runs combined verification, coordinates secure deployment and signed private Firebase distribution.
 ### 2026-10-22 16:17 +08:00 — Claude takeover round 2: PR #8 correction recovered, verified and completed (`AGENT_D_PR8_ISOLATION_CORRECTED_READY_FOR_REVIEW`)
 - Action / reason: Directive VALRYDE-CLAUDE-D-TAKEOVER-ROUND2-001. Codex hit its usage limit after implementing the Agent G isolation correction locally; PR #8 still showed `1c7ac76`. Claude temporarily owns Agent D execution.
 - Checklist/issue: D11 integration-harness safety; no application feature behavior changed.

@@ -77,6 +77,7 @@ export const routes: Routes = [
       { path: 'fleet/groups/:id/edit', loadComponent: () => import("./features/operator/group-form/group-form.page").then((module) => module.GroupFormPage) },
       { path: 'transits', loadComponent: () => import("./features/operator/transits/transits.page").then((module) => module.TransitsPage) },
       { path: 'transits/summary', loadComponent: () => import("./features/operator/operator-transit-summary/operator-transit-summary.page").then((module) => module.OperatorTransitSummaryPage) },
+      { path: 'transits/proposals', loadComponent: () => import("./features/operator/transit-proposals/transit-proposals.page").then((module) => module.TransitProposalsPage) },
       { path: 'transits/:routeId', loadComponent: () => import("./features/operator/transit-detail/transit-detail.page").then((module) => module.TransitDetailPage) },
       { path: 'requests', loadComponent: () => import("./features/operator/requests/requests.page").then((module) => module.RequestsPage) },
       ...accountRoutes,

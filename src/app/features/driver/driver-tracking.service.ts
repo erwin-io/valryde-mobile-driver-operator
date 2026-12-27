@@ -14,6 +14,8 @@ export interface DriverMember {
 export interface JeepneyMember {
   memberType: 'JEEPNEY'; jeepneyId: string; plateNo: string; colorHex: string;
   status: Jeepney['status']; activeDriverId: string | null;
+  /** Optional timestamp-only durable checkpoint from the authorized membership endpoint. */
+  lastSeenAt?: string | null;
 }
 export type GroupMember = DriverMember | JeepneyMember;
 export interface GroupVehicle extends Vehicle {
@@ -37,9 +39,12 @@ export function decodeGroupMembers(raw: unknown): GroupMember[] {
     }
     if (row.memberType === 'JEEPNEY' && id(row.jeepneyId) && text(row.plateNo, 32) && typeof row.colorHex === 'string' && /^#[0-9A-Fa-f]{6}$/.test(row.colorHex) &&
       ['DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'ACTIVE', 'INACTIVE', 'REJECTED'].includes(row.status) &&
-      (row.activeDriverId === null || id(row.activeDriverId))) {
+      (row.activeDriverId === null || id(row.activeDriverId)) &&
+      (row.lastSeenAt === undefined || row.lastSeenAt === null ||
+        (typeof row.lastSeenAt === 'string' && Number.isFinite(Date.parse(row.lastSeenAt))))) {
       return { memberType: 'JEEPNEY', jeepneyId: row.jeepneyId, plateNo: row.plateNo, colorHex: row.colorHex,
-        status: row.status, activeDriverId: row.activeDriverId };
+        status: row.status, activeDriverId: row.activeDriverId,
+        ...(row.lastSeenAt !== undefined ? { lastSeenAt: row.lastSeenAt } : {}) };
     }
     throw new Error('Invalid group member');
   });
@@ -57,6 +62,33 @@ export function groupVehicles(members: GroupMember[], tracking: TrackingView | n
     return [{ ...row, plateNo: member.plateNo, colorHex: member.colorHex,
       driverName: driver?.activeJeepneyId === row.jeepneyId ? driver.displayName : null, own: row.jeepneyId === ownVehicleId }];
   });
+}
+
+/** Keep only the timestamp of actual authorized fixes in this group view, never a stale
+ * coordinate, a synthetic time, or a broader roster's record. */
+export function updateLastSeen(
+  members: readonly GroupMember[],
+  points: readonly GroupVehicle[],
+  previous: ReadonlyMap<string, string>,
+  refreshedMembership = false,
+): ReadonlyMap<string, string> {
+  const allowed = new Map(members.flatMap(m => m.memberType === 'JEEPNEY' && m.status === 'ACTIVE' ? [[m.jeepneyId, m] as const] : []));
+  // A new API's explicit null may indicate a mapping/context cutover. Retire
+  // prior session history on that authoritative membership refresh. Older API
+  // responses (field absent) keep the measured timestamp for the group session.
+  const next = new Map([...previous].filter(([id]) => {
+    const member = allowed.get(id);
+    return member && (!refreshedMembership || member.lastSeenAt !== null);
+  }));
+  for (const point of points) {
+    const member = allowed.get(point.jeepneyId);
+    if (!member || (refreshedMembership && member.lastSeenAt === null)) continue;
+    const timestamp = point.position.fixTime;
+    const measured = Date.parse(timestamp);
+    const prior = Date.parse(next.get(point.jeepneyId) ?? '');
+    if (Number.isFinite(measured) && (!Number.isFinite(prior) || measured > prior)) next.set(point.jeepneyId, timestamp);
+  }
+  return next;
 }
 
 @Injectable({ providedIn: 'root' })
