@@ -1,4 +1,4 @@
-# VALRYDE Operator — Surface Classification
+# VALRYDE Partner — Surface Classification
 
 **Checkpoint:** Frontend foundation (released by Tech Lead, 2026-10-21)
 **Source:** the 65 surfaces in [`SCREEN_INVENTORY.md`](./SCREEN_INVENTORY.md)

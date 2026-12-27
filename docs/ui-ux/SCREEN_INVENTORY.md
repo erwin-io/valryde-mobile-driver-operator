@@ -1,4 +1,4 @@
-# Valryde Operator Screen Inventory
+# VALRYDE Partner Screen Inventory
 
 **Checkpoint:** `UX_CONTRACT_READY`
 **Scope:** Agent D checklist IDs 38–55
@@ -10,7 +10,7 @@ This inventory defines the complete MVP screen set. A screen may be implemented 
 
 | ID | Route / presentation | Screen | Roles | Primary purpose | Contract state |
 |---|---|---|---|---|---|
-| S01 | `/welcome` | Welcome / role-aware entry | Public | Explain Valryde Operator and start sign-in or registration | Ready for UX |
+| S01 | `/welcome` | Welcome / role-aware entry | Public | Explain VALRYDE Partner and start sign-in or registration | Ready for UX |
 | S02 | `/auth/sign-in` | Sign in | Driver, Operator | Email/password sign-in and Google entry where enabled | Agent A endpoint observed; DTO review |
 | S03 | `/auth/register` | Choose account type | Public | Choose Driver or Operator registration; no combined implicit role | Agent A endpoint observed; role rules review |
 | S04 | `/auth/register/driver` | Driver registration | Public | Collect approved Driver account fields and consent | Agent A DTO review |

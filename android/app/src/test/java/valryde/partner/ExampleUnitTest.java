@@ -1,4 +1,4 @@
-package com.getcapacitor.myapp;
+package valryde.partner;
 
 import static org.junit.Assert.*;
 

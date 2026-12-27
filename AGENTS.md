@@ -22,7 +22,7 @@ If a required source is unavailable or a contract is not approved, record the de
 
 ## 2. Ownership and application boundary
 
-Agent D owns the single Ionic/Angular/Capacitor application named **Valryde Operator** for checklist IDs 38–55.
+Agent D owns the single Ionic/Angular/Capacitor application named **VALRYDE Partner** for checklist IDs 38–55.
 
 - `DRIVER` receives assigned-vehicle, route-awareness, permitted group, event, and account experiences.
 - `OPERATOR` receives own-fleet, driver, group, transit-assignment, application, GPS-request, and account experiences.

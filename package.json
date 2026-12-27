@@ -2,7 +2,7 @@
   "name": "valryde-mobile-driver-operator",
   "version": "0.1.0",
   "private": true,
-  "description": "VALRYDE Operator shared Driver and Operator mobile application",
+  "description": "VALRYDE Partner shared Driver and Operator mobile application",
   "scripts": {
     "start": "ng serve",
     "build": "ng build",

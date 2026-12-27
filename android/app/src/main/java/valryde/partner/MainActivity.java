@@ -1,4 +1,4 @@
-package app.valryde.operator;
+package valryde.partner;
 
 import com.getcapacitor.BridgeActivity;
 

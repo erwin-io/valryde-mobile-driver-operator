@@ -1,6 +1,6 @@
-# Valryde Operator (`valryde-mobile-driver-operator`)
+# VALRYDE Partner (`valryde-mobile-driver-operator`)
 
-Valryde Operator is the shared Ionic/Angular/Capacitor mobile application planned for VALRYDE Driver and Operator users. It uses role-adaptive navigation in one codebase and consumes server-authorized VALRYDE API and tracking contracts.
+VALRYDE Partner is the shared Ionic/Angular/Capacitor mobile application planned for VALRYDE Driver and Operator users. It uses role-adaptive navigation in one codebase and consumes server-authorized VALRYDE API and tracking contracts.
 
 ## Repository
 
@@ -115,7 +115,7 @@ npx cap sync android
 npx cap open android
 ```
 
-The Angular workspace project is named `app` so bare `ionic serve` and `ionic build` resolve the standard Ionic CLI targets without a project flag. The build output is explicitly preserved at `dist/valryde-operator/browser` for Capacitor. Production is the default Angular build configuration; development is the default serve configuration. Use the development server for a local browser. The production artifact is for native mobile distribution, not public web hosting; existing API/gateway origin restrictions are unchanged.
+The Angular workspace project is named `app` so bare `ionic serve` and `ionic build` resolve the standard Ionic CLI targets without a project flag. The build output is explicitly preserved at `dist/valryde-partner/browser` for Capacitor. Production is the default Angular build configuration; development is the default serve configuration. Use the development server for a local browser. The production artifact is for native mobile distribution, not public web hosting; existing API/gateway origin restrictions are unchanged.
 
 Sessions: access tokens stay in memory. On native builds only the refresh token is persisted, in OS-backed secure storage (iOS Keychain `whenUnlockedThisDeviceOnly`, never iCloud-synced; Android KeyStore AES-GCM) via `@aparajita/capacitor-secure-storage`. Browsers persist nothing, so a reload signs out. The production build already selects the device-reachable hosted API; see `docs/testing/ACCOUNT_SESSION_INTEGRATION.md`. Before future work, read `AGENTS.md`, the handoff, reporting policy, status file and applicable documentation.
 

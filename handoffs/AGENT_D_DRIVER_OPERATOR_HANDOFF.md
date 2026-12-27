@@ -2,7 +2,7 @@
 
 **Agent:** D — Driver/Operator Mobile
 **Checklist IDs:** 38–55
-**Application:** Valryde Operator
+**Application:** VALRYDE Partner
 **Repository:** `valryde-mobile-driver-operator`
 **Canonical workspace:** `C:\Development\valryde\valryde-mobile-driver-operator`
 **State:** Frontend foundation and D1–D7 merged; D8–D10 in PR #7; D11 backend-fixture gated; temporary Codex takeover active

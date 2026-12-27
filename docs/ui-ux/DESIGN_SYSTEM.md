@@ -1,4 +1,4 @@
-# Valryde Operator Design System
+# VALRYDE Partner Design System
 
 **Checkpoint:** `UX_CONTRACT_READY`
 **Implementation status:** Native Ionic Driver/Operator UX; shared mobile visual standard with Commuter.
