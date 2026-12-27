@@ -4,7 +4,7 @@
       <ion-button class="recenter" size="small" fill="solid" aria-label="Recenter route map" (click)="recenter()">
         <ion-icon name="locate-outline" slot="start" aria-hidden="true" /> Recenter
       </ion-button>
-      @if (hasOwn()) { <ion-button class="follow" size="small" fill="solid" (click)="follow()">Follow jeepney</ion-button> }
+      @if (hasOwn() || followingId()) { <ion-button class="follow" size="small" fill="solid" [attr.aria-pressed]="!!followingId()" (click)="follow()">{{ followingId() ? 'Stop following' : 'Follow jeepney' }}</ion-button> }
       @if (failed() || basemapUnavailable()) { <ion-button class="retry" size="small" (click)="retry()">Retry map</ion-button> }
     </div>
     @if (basemapUnavailable() && !failed()) {

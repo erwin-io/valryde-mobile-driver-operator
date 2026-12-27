@@ -60,7 +60,8 @@ export class StaticRouteMapComponent implements AfterViewInit, OnChanges, OnDest
   private map?: MapLibreMap;
   private resizeObserver?: ResizeObserver;
   private destroyed = false;
-  private following = false;
+  protected readonly followingId = signal<string | null>(null);
+  private lastFollowedFix: string | null = null;
   private frame = 0;
   private rendered = new Map<string, MapVehicle>();
   private loaded = false;
@@ -84,6 +85,7 @@ export class StaticRouteMapComponent implements AfterViewInit, OnChanges, OnDest
 
   ngOnChanges(changes: SimpleChanges): void {
     if (!this.loaded || !this.map) return;
+    if (changes['mapLabel'] && !changes['mapLabel'].firstChange) this.stopFollowing();
     if (changes['paths'] || changes['routeColor']) this.renderRoute();
     if (changes['vehicles']) this.renderVehicles();
   }
@@ -97,14 +99,31 @@ export class StaticRouteMapComponent implements AfterViewInit, OnChanges, OnDest
   }
 
   protected recenter(): void {
-    this.following = false;
-    if (this.loaded) this.fitRoute();
+    if (!this.loaded) return;
+    const own=this.vehicles().find(v=>v.own);
+    if (this.paths().some(path=>path.length>=2) && own) {
+      this.centerOnOwn(own,400);
+      return;
+    }
+    // A temporary loss of the tracker must not pan a following camera away.
+    if (this.followingId() && !own) return;
+    this.stopFollowing();
+    this.fitRoute();
+  }
+
+  private stopFollowing(): void { this.followingId.set(null); this.lastFollowedFix=null; }
+
+  private centerOnOwn(own: MapVehicle, duration: number): void {
+    this.lastFollowedFix=own.fixTime;
+    this.map?.easeTo({center:[own.longitude,own.latitude],bearing:own.heading,zoom:16,duration});
   }
 
   protected follow(): void {
-    this.following = true;
-    const own = this.vehicles().find(v => v.own);
-    if (own && this.map) this.map.easeTo({center: [own.longitude, own.latitude], bearing: own.heading, zoom: 16, duration: 400});
+    if (this.followingId()) { this.stopFollowing(); return; }
+    const own=this.vehicles().find(v=>v.own);
+    if (!own || !this.map) return;
+    this.followingId.set(own.id);
+    this.centerOnOwn(own,400);
   }
 
   protected retry(): void {
@@ -138,7 +157,7 @@ export class StaticRouteMapComponent implements AfterViewInit, OnChanges, OnDest
         } catch { this.failed.set(true); }
       };
       map.once('load', draw);
-      map.on?.('dragstart', () => { this.following = false; });
+      map.on?.('dragstart', () => this.stopFollowing());
       map.on?.('error', fallback);
       if (!this.loaded) this.loadTimer = setTimeout(fallback, 6000);
       if (typeof ResizeObserver !== 'undefined') {
@@ -184,7 +203,7 @@ export class StaticRouteMapComponent implements AfterViewInit, OnChanges, OnDest
         paint: { 'circle-color': '#ffffff', 'circle-radius': 7, 'circle-stroke-color': this.routeColor(), 'circle-stroke-width': 4 },
       });
     }
-    this.fitRoute();
+    if (!this.followingId()) this.fitRoute();
   }
 
   private renderVehicles(): void {
@@ -228,8 +247,12 @@ export class StaticRouteMapComponent implements AfterViewInit, OnChanges, OnDest
     };
     if (incoming.some(v => previous.get(v.id)?.fixTime !== v.fixTime) && previous.size && !reducedMotion) loop(); else update(1);
     const own = incoming.find(v => v.own);
-    if (this.following && own) map.easeTo({center:[own.longitude,own.latitude],bearing:own.heading,zoom:16,duration:500});
-    if (!own) this.following = false;
+    const following=this.followingId();
+    if (following && own && following!==own.id) this.stopFollowing();
+    else if (following && own && own.fixTime!==this.lastFollowedFix) this.centerOnOwn(own,500);
+    // Drop stale coordinates immediately, but retain the user's Follow intent.
+    // The next authorized fresh fix for the same jeepney resumes the camera.
+    if (!own) this.lastFollowedFix=null;
   }
 
   private fitRoute(): void {

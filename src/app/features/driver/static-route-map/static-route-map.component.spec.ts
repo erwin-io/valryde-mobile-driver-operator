@@ -146,4 +146,31 @@ describe('StaticRouteMapComponent', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('official route details remain available');
     expect(map['addSource']).not.toHaveBeenCalled();
   });
+  it('keeps follow intent during a missing fix without retaining a stale marker or panning, then resumes the same jeepney', async()=>{
+    const events:Record<string,()=>void>={};
+    map['on']=vi.fn((event:string,callback:()=>void)=>{events[event]=callback;});
+    const fixture=await render();
+    const own={id:'v1',plate:'TEST 123',color:'#123456',own:true,longitude:123.9,latitude:10.3,heading:42,fixTime:'2026-12-23T08:00:00Z'};
+    fixture.componentRef.setInput('vehicles',[own]);fixture.detectChanges();
+    const component=fixture.componentInstance as unknown as {follow():void;recenter():void;followingId:()=>string|null};
+    component.follow();fixture.detectChanges();
+    expect(component.followingId()).toBe('v1');expect(map['easeTo']).toHaveBeenLastCalledWith({center:[123.9,10.3],bearing:42,zoom:16,duration:400});
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Stop following');
+    map['getSource'].mockReturnValue(source);
+    const cameraCalls=map['easeTo'].mock.calls.length,fitCalls=map['fitBounds'].mock.calls.length;
+    fixture.componentRef.setInput('vehicles',[]);fixture.detectChanges();
+    expect(source.setData).toHaveBeenCalledWith({type:'FeatureCollection',features:[]});
+    expect(component.followingId()).toBe('v1');expect(map['easeTo']).toHaveBeenCalledTimes(cameraCalls);
+    component.recenter();expect(map['fitBounds']).toHaveBeenCalledTimes(fitCalls);
+    const fresh={...own,longitude:123.901,heading:50,fixTime:'2026-12-23T08:00:10Z'};
+    fixture.componentRef.setInput('vehicles',[fresh]);fixture.detectChanges();
+    expect(map['easeTo']).toHaveBeenLastCalledWith({center:[123.901,10.3],bearing:50,zoom:16,duration:500});
+    const currentCalls=map['easeTo'].mock.calls.length;
+    fixture.componentRef.setInput('vehicles',[{...fresh}]);fixture.detectChanges();expect(map['easeTo']).toHaveBeenCalledTimes(currentCalls);
+    component.recenter();expect(map['easeTo']).toHaveBeenLastCalledWith({center:[123.901,10.3],bearing:50,zoom:16,duration:400});
+    events['dragstart']();fixture.detectChanges();expect(component.followingId()).toBe(null);
+    component.follow();fixture.detectChanges();expect(component.followingId()).toBe('v1');
+    fixture.componentRef.setInput('vehicles',[{...fresh,id:'v2'}]);fixture.detectChanges();expect(component.followingId()).toBe(null);
+  });
+
 });

@@ -1,7 +1,6 @@
 import { previewSocket, type ScopedPreviewSocket } from './scoped-preview-socket';
 import { HttpErrorResponse } from '@angular/common/http';
-import type { Observable} from 'rxjs';
-import { catchError, combineLatest, map, merge, of, switchMap, takeWhile, timeout, timer } from 'rxjs';
+import { Observable, Subscription, catchError, combineLatest, defaultIfEmpty, defer, distinctUntilChanged, map, of, take, takeWhile, timeout, timer } from 'rxjs';
 
 export type TrackingScope = 'route-direction' | 'fleet-group' | 'driver-self';
 export interface Vehicle {
@@ -62,23 +61,78 @@ export function decodeSnapshot(value: unknown, kind: TrackingScope, id: string):
   return { availability, snapshotAt, vehicles };
 }
 
-/** The caller unsubscribes on scope/role/view change; sockets require an explicitly configured secure preview endpoint. */
+const minimumRefreshMs = 5_000;
+const normalRefreshMs = 15_000;
+const renewalLeadMs = 3_000;
+const displaySafetyMs = 1_000;
+const maxFixAgeMs = 30_000;
+interface TrackingEnvelope { snapshot: Snapshot | null; started: number; scopeLost: boolean }
+
+const expiresAt = (v: Vehicle) => Math.min(Date.parse(v.availableUntil), Date.parse(v.position.fixTime) + maxFixAgeMs);
+
+/** Renew an authorized snapshot before its earliest current fix/lease expires,
+ * with a strict per-scope request floor and a normal idle cadence. No handset
+ * wall clock, guessed positions, or lease extensions are used. */
+function nextRefresh(result: TrackingEnvelope): number {
+  const {snapshot, started} = result;
+  if (snapshot?.availability !== 'AVAILABLE' || !snapshot.vehicles.length) return started + normalRefreshMs;
+  const expiry = Math.min(...snapshot.vehicles.map(expiresAt));
+  return started + Math.max(minimumRefreshMs, Math.min(normalRefreshMs,
+    expiry - Date.parse(snapshot.snapshotAt) - renewalLeadMs));
+}
+
+function renewals(load: () => Observable<unknown>, kind: TrackingScope, id: string, preview?: ScopedPreviewSocket): Observable<TrackingEnvelope> {
+  return new Observable(subscriber => {
+    const subscriptions = new Subscription();
+    let timerId: ReturnType<typeof setTimeout> | undefined;
+    let nextAt = Infinity, lastStart = -Infinity, active = false, pendingHint = false;
+    const clear = () => { clearTimeout(timerId); timerId = undefined; nextAt = Infinity; };
+    const schedule = (deadline: number) => {
+      if (subscriber.closed) return;
+      const at = Math.max(lastStart + minimumRefreshMs, deadline);
+      if (at >= nextAt) return;
+      clear(); nextAt = at;
+      timerId = setTimeout(request, Math.max(0, at - performance.now()));
+    };
+    function request() {
+      clear();
+      if (subscriber.closed) return;
+      if (active) { pendingHint = true; return; }
+      active = true; pendingHint = false;
+      const started = lastStart = performance.now();
+      subscriptions.add(defer(load).pipe(
+        timeout(8000), take(1),
+        map(value => ({ snapshot: decodeSnapshot(value,kind,id),started,scopeLost:false }) satisfies TrackingEnvelope),
+        defaultIfEmpty({snapshot:null,started,scopeLost:false} satisfies TrackingEnvelope),
+        catchError((error: unknown) => of({ snapshot:null,started,
+          scopeLost:error instanceof HttpErrorResponse && [401,403,404].includes(error.status) } satisfies TrackingEnvelope)),
+      ).subscribe(result => {
+        active=false;
+        subscriber.next(result);
+        if (result.scopeLost || subscriber.closed) { subscriber.complete(); return; }
+        const deadline=nextRefresh(result);
+        schedule(pendingHint ? Math.min(deadline,performance.now()) : deadline);
+      }));
+    }
+    subscriptions.add(previewSocket(preview,kind,id).subscribe(() => {
+      if (active) pendingHint=true;
+      else schedule(performance.now());
+    }));
+    request();
+    return () => { clear(); subscriptions.unsubscribe(); };
+  });
+}
+
+/** The caller unsubscribes on scope/role/view changes. Only currently authorized
+ * measured fixes are shown; unavailable or revoked scopes remain fail closed. */
 export function scopedTracking(load: () => Observable<unknown>, kind: TrackingScope, id: string, preview?: ScopedPreviewSocket): Observable<TrackingView> {
   if (!uuid.test(id)) return of({ status: 'scope-lost', vehicles: [] });
-  const feed = merge(timer(0, 15_000), previewSocket(preview, kind, id)).pipe(switchMap(() => {
-    const started = performance.now();
-    return load().pipe(
-      timeout(8000),
-      map(value => ({ snapshot: decodeSnapshot(value, kind, id), started, scopeLost: false })),
-      catchError((error: unknown) => of({ snapshot: null, started,
-        scopeLost: error instanceof HttpErrorResponse && [401, 403, 404].includes(error.status) })),
-    );
-  }));
-  return combineLatest([feed, timer(0, 1000)]).pipe(map(([{ snapshot, started, scopeLost }]): TrackingView => {
-    if (scopeLost) return { status: 'scope-lost', vehicles: [] };
-    if (snapshot?.availability !== 'AVAILABLE') return { status: 'unavailable', vehicles: [] };
-    // Round-trip time is included conservatively; do not rely on handset wall-clock accuracy.
-    const now = Date.parse(snapshot.snapshotAt) + performance.now() - started;
-    return { status: 'available', vehicles: snapshot.vehicles.filter(v => Math.min(Date.parse(v.availableUntil), Date.parse(v.position.fixTime) + 30_000) > now + 1000) };
-  }), takeWhile(view => view.status !== 'scope-lost', true));
+  return combineLatest([renewals(load,kind,id,preview),timer(0,1000)]).pipe(map(([{snapshot,started,scopeLost}]): TrackingView => {
+    if (scopeLost) return {status:'scope-lost',vehicles:[]};
+    if (snapshot?.availability !== 'AVAILABLE') return {status:'unavailable',vehicles:[]};
+    // Round-trip time is included conservatively; no reliance on phone clock.
+    const now=Date.parse(snapshot.snapshotAt)+performance.now()-started;
+    return {status:'available',vehicles:snapshot.vehicles.filter(v=>expiresAt(v)>now+displaySafetyMs)};
+  }),distinctUntilChanged((a,b)=>a.status===b.status&&a.vehicles.length===b.vehicles.length&&
+    a.vehicles.every((v,i)=>v===b.vehicles[i])),takeWhile(view=>view.status!=='scope-lost',true));
 }
