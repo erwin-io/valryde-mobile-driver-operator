@@ -26,6 +26,9 @@
             @if (live.ownPoint(); as point) {
               <p>GPS tracker • {{ point.position.fixTime | date:'shortTime' }} • {{ compliance() }}</p>
             } @else { <div class="vr-notice vr-notice--info"><div><strong>Waiting for GPS tracker</strong><p>No phone location is used for your jeepney.</p></div></div> }
+            @if (audio.warningActive() && compliance() !== 'Off route') {
+              <p>Last confirmed off route. Waiting for verified re-entry.</p>
+            }
             <ion-toggle [checked]="audio.enabled()" (ionChange)="audio.setEnabled($event.detail.checked)">Route warning sound</ion-toggle>
           </section>
           @switch (state()) {

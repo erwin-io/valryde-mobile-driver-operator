@@ -263,6 +263,28 @@ describe('DriverRouteMapPage (D03/D04)', () => {
     fixture.destroy();
   });
 
+  it('retains a confirmed deviation through a temporarily missing fix and clears it on re-entry', async () => {
+    const { fixture, settle, text } = await render();
+    const page = fixture.componentInstance as unknown as { live: DriverLiveContext; audio: { warningActive(): boolean } };
+    const point = {
+      jeepneyId: 'j-1', routeId: 'route-1', directionId: null, routeCompliance: 'OFF_ROUTE' as const,
+      availableUntil: '2026-12-25T12:01:00Z',
+      position: { latitude: 10.3, longitude: 123.9, heading: 0, fixTime: '2026-12-25T12:00:00Z' },
+    };
+    page.live.own.set({ status: 'available', vehicles: [point] });
+    await settle();
+    expect(page.audio.warningActive()).toBe(true);
+    page.live.own.set({ status: 'unavailable', vehicles: [] });
+    await settle();
+    expect(page.audio.warningActive()).toBe(true);
+    expect(text()).toContain('Last confirmed off route');
+    page.live.own.set({ status: 'available', vehicles: [{ ...point, directionId: 'direction-1', routeCompliance: 'ON_ROUTE' }] });
+    await settle();
+    expect(page.audio.warningActive()).toBe(false);
+    expect(text()).not.toContain('Last confirmed off route');
+    fixture.destroy();
+  });
+
   it('replaces the whole coherent effective route snapshot after plan activation', async () => {
     const { fixture, settle, text } = await render();
     const changed = effective({ direction: { ...direction, updatedAt: '2026-12-25T12:00:00Z', destinationName: 'New destination' } });

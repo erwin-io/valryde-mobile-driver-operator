@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, type OnDestroy, type OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked, type OnDestroy, type OnInit } from '@angular/core';
 import { IonButton } from '@ionic/angular/ion-button';
 import { IonButtons } from '@ionic/angular/ion-buttons';
 import { IonIcon } from '@ionic/angular/ion-icon';
@@ -63,8 +63,10 @@ export class DriverRouteMapPage implements OnInit, OnDestroy {
   protected readonly audio = new DriverAudioAlert();
   protected readonly observedDirection = computed(() =>
     qualifiedDirection(this.routeView()?.effective, this.live.ownPoint()));
+  private readonly qualifiedRouteCompliance = computed(() =>
+    qualifiedCompliance(this.routeView()?.effective, this.live.ownPoint()));
   protected readonly compliance = computed(() => {
-    const result = qualifiedCompliance(this.routeView()?.effective, this.live.ownPoint());
+    const result = this.qualifiedRouteCompliance();
     return result === 'ON_ROUTE' ? 'On route' : result === 'OFF_ROUTE' ? 'Off route' : 'Route compliance unknown';
   });
   protected readonly ownStatus = computed(() => this.live.ownPoint() ? 'Tracker location available' : 'Tracker status unknown');
@@ -80,6 +82,7 @@ export class DriverRouteMapPage implements OnInit, OnDestroy {
   private readonly onVisibility = () => {
     if (!this.pageActive) return;
     if (document.hidden) {
+      this.audio.pause();
       // Old route geometry and its compliance must not survive the foreground boundary.
       ++this.loadEpoch;
       this.refreshEpoch = null;
@@ -105,7 +108,16 @@ export class DriverRouteMapPage implements OnInit, OnDestroy {
     addIcons({ busOutline, mapOutline, refreshOutline });
     document.addEventListener('visibilitychange', this.onVisibility);
     window.addEventListener('online', this.onOnline);
-    effect(() => this.audio.observe(this.compliance() === 'Off route'));
+    effect(() => {
+      const vehicle = this.selectedVehicle(), effective = this.routeView()?.effective, point = this.live.ownPoint();
+      const status = this.qualifiedRouteCompliance(), state = this.state();
+      const scope = !vehicle || vehicle.status !== 'ACTIVE' || this.live.own()?.status === 'scope-lost' ||
+        (point && effective && point.routeId !== effective.routeId)
+        ? null : effective ? JSON.stringify([vehicle.id, effective.routeId, effective.assignmentId, effective.activeFrom,
+          effective.route.updatedAt, ...effective.directions.map(d => [d.id, d.updatedAt]).sort()])
+        : state === 'loading' ? undefined : null;
+      untracked(() => this.audio.observe(status, scope));
+    });
   }
 
   ngOnInit(): void {
@@ -121,7 +133,7 @@ export class DriverRouteMapPage implements OnInit, OnDestroy {
   ionViewWillLeave(): void {
     this.pageActive = false;
     this.refreshEpoch = null;
-    this.live.stop(); this.audio.setEnabled(false);
+    this.live.stop(); this.audio.setEnabled(false); this.audio.observe('UNKNOWN', null);
     ++this.loadEpoch;
     this.vehicles.set([]); this.selectedVehicle.set(null); this.routeView.set(null);
   }
