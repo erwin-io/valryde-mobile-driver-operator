@@ -151,3 +151,10 @@ vite.config.ts.timestamp-*
 # Angular CLI cache and local agent tooling
 .angular/
 .claude/
+
+# Private Android signing material
+*.jks
+*.keystore
+*.p12
+*.pfx
+/valryde-partner
