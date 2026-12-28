@@ -1,8 +1,7 @@
 
     <ion-header class="ion-no-border"><ion-toolbar><ion-title>Requests</ion-title></ion-toolbar></ion-header>
     <ion-content class="page-content">
-      <main class="page-stack"><header class="fleet-intro"><h1>Request center</h1><p class="supporting-text">Track applications, GPS installation, route assignment changes, and proposals for new official routes.</p></header>
-        <ion-button fill="outline" expand="block" routerLink="/operator/transits/proposals">New official route proposals</ion-button>
+      <main class="page-stack"><header class="fleet-intro"><h1>Request center</h1><p class="supporting-text">Track applications, GPS installation, and requests to change an assigned official route.</p></header>
         @if (loading()) {
           <p role="status"><ion-spinner name="crescent" /> Loading requests…</p>
         } @else if (error()) {
